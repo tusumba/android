@@ -49,10 +49,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tusumba.R
 import com.example.tusumba.data.catalog.Money
 import com.example.tusumba.data.catalog.formatRubles
+import com.example.tusumba.data.events.canEdit
 import com.example.tusumba.data.events.model.Organizer
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
 import com.example.tusumba.data.ticketing.model.Visibility
 import com.example.tusumba.ui.catalog.CatalogTheme
+import com.example.tusumba.ui.events.EventCover
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -66,12 +68,14 @@ fun EventDetailScreen(
     onBackClick: () -> Unit,
     onSignIn: () -> Unit,
     onMyRegistrations: () -> Unit,
+    onEditClick: (String) -> Unit,
+    consumeEditResult: () -> Boolean,
     viewModel: EventDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
         viewModel.setUser(userId)
-        viewModel.refreshRegistration()
+        if (consumeEditResult()) viewModel.refresh() else viewModel.refreshRegistration()
         onPauseOrDispose {}
     }
     val visibleState =
@@ -79,7 +83,7 @@ fun EventDetailScreen(
             if (it.accountId == userId) it
             else
                 EventDetailContent.Loaded(
-                    it.event,
+                    it.event.copy(myRole = null),
                     accountId = userId,
                     organizerName = it.organizerName,
                     loadingRegistration = userId != null,
@@ -95,6 +99,7 @@ fun EventDetailScreen(
         onBackClick = onBackClick,
         onSignIn = onSignIn,
         onMyRegistrations = onMyRegistrations,
+        onEditClick = onEditClick,
         onRetry = viewModel::refresh,
         onRetryRegistration = viewModel::refreshRegistration,
         onSave = viewModel::saveRegistration,
@@ -120,6 +125,7 @@ internal fun EventDetailScreenContent(
     onVisibilityChange: (Visibility) -> Unit,
     onOpenMap: (String) -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onEditClick: (String) -> Unit = {},
 ) {
     CatalogTheme {
         Scaffold(
@@ -168,6 +174,11 @@ internal fun EventDetailScreenContent(
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                         )
+                        if (isAuthenticated && event.canEdit) {
+                            OutlinedButton(onClick = { onEditClick(event.id.toString()) }) {
+                                Text(stringResource(R.string.event_edit_action))
+                            }
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 event.date.format(EventDateFormat),
@@ -197,6 +208,7 @@ internal fun EventDetailScreenContent(
                         }
                         HorizontalDivider()
                         Text(event.description, style = MaterialTheme.typography.bodyLarge)
+                        EventCover(event)
                         OutlinedCard(
                             shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.fillMaxWidth(),

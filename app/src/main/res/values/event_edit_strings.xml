@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_edit_action">Редактировать</string>
+    <string name="event_edit_title">Редактирование</string>
+    <string name="event_edit_cancel">Отмена</string>
+    <string name="event_edit_close">Закрыть</string>
+    <string name="event_edit_save">Сохранить</string>
+    <string name="event_edit_saving">Сохраняем…</string>
+    <string name="event_edit_name">Название</string>
+    <string name="event_edit_description">Описание</string>
+    <string name="event_edit_date">Дата мероприятия</string>
+    <string name="event_edit_place">Место проведения</string>
+    <string name="event_edit_free">Бесплатное мероприятие</string>
+    <string name="event_edit_price">Цена, ₽</string>
+    <string name="event_edit_photo_pick">Выбрать фото</string>
+    <string name="event_edit_photo_delete">Удалить фото</string>
+    <string name="event_edit_photo_requirements">JPEG, PNG или WEBP до 5 МБ.</string>
+    <string name="event_default_cover">Стандартная обложка мероприятия</string>
+    <string name="event_photo">Фото мероприятия</string>
+    <string name="event_edit_required">Заполните обязательные поля.</string>
+    <string name="event_edit_date_past">Дата мероприятия не может быть в прошлом.</string>
+    <string name="event_edit_place_required">Укажите место проведения.</string>
+    <string name="event_edit_price_invalid">Укажите цену больше нуля с точностью до копеек.</string>
+    <string name="event_edit_too_long">Сократите текст в этом поле.</string>
+    <string name="event_edit_validation_error">Проверьте данные мероприятия.</string>
+    <string name="event_edit_file_invalid">Выберите фото в формате JPEG, PNG или WEBP размером до 5 МБ.</string>
+    <string name="event_edit_forbidden">У вас нет прав на редактирование мероприятия.</string>
+    <string name="event_edit_sign_in">Войдите, чтобы редактировать мероприятие.</string>
+    <string name="event_edit_load_error">Не удалось загрузить мероприятие для редактирования.</string>
+    <string name="event_edit_save_error">Не удалось сохранить изменения. Попробуйте позже.</string>
+    <string name="event_edit_partial">Данные мероприятия сохранены. Изменение фото ещё не сохранено.</string>
+</resources>

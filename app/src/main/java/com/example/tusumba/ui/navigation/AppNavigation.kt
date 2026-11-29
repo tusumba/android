@@ -13,6 +13,7 @@ import com.example.tusumba.ui.auth.AuthViewModel
 import com.example.tusumba.ui.clubs.ClubDetailScreen
 import com.example.tusumba.ui.clubs.ClubsScreen
 import com.example.tusumba.ui.clubs.ClubEditScreen
+import com.example.tusumba.ui.events.EventEditScreen
 import com.example.tusumba.ui.registrations.MyRegistrationsScreen
 import com.example.tusumba.ui.screens.CatalogScreen
 import com.example.tusumba.ui.screens.EventDetailScreen
@@ -20,6 +21,8 @@ import com.example.tusumba.ui.screens.ProfileScreen
 import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
+
+private const val EventEdited = "eventEdited"
 
 sealed class Screen(val route: String) {
     data object Catalog : Screen("catalog")
@@ -32,6 +35,9 @@ sealed class Screen(val route: String) {
     }
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/${Uri.encode(eventId)}"
+    }
+    data object EventEdit : Screen("event_edit/{eventId}") {
+        fun createRoute(eventId: String) = "event_edit/${Uri.encode(eventId)}"
     }
     data object Profile : Screen("profile")
     data object MyRegistrations : Screen("my_registrations")
@@ -106,16 +112,30 @@ fun AppNavigation(
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
-        composable(Screen.EventDetail.route) {
+        composable(Screen.EventDetail.route) { entry ->
             EventDetailScreen(
                 userId = authViewModel.user?.id,
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                onEditClick = { eventId ->
+                    navController.navigate(Screen.EventEdit.createRoute(eventId)) { launchSingleTop = true }
+                },
+                consumeEditResult = { entry.savedStateHandle.remove<Boolean>(EventEdited) == true },
                 onMyRegistrations = {
                     if (!navController.popBackStack(Screen.MyRegistrations.route, inclusive = false)) {
                         navController.navigate(Screen.MyRegistrations.route)
                     }
                 },
+            )
+        }
+        composable(Screen.EventEdit.route) {
+            EventEditScreen(
+                userId = authViewModel.user?.id,
+                onClose = { changed ->
+                    if (changed) navController.previousBackStackEntry?.savedStateHandle?.set(EventEdited, true)
+                    navController.popBackStack()
+                },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
         composable(Screen.Profile.route) {

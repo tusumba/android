@@ -1,4 +1,4 @@
-package com.example.tusumba.data.clubs
+package com.example.tusumba.data.photos
 
 import android.app.Application
 import android.graphics.Bitmap
@@ -19,9 +19,9 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ClubPhotoReaderTest {
+class CoverPhotoReaderTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val reader = ClubPhotoReader(context)
+    private val reader = CoverPhotoReader(context)
 
     @Test
     fun actualImageTypeDeterminesMimeForJpegPngAndWebp() {
@@ -36,16 +36,16 @@ class ClubPhotoReaderTest {
         val gif = Base64.getDecoder().decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
         for (bytes in listOf(byteArrayOf(), "not_an_image".toByteArray(), gif)) {
             try { reader.validate(bytes); throw AssertionError("Expected invalid photo") }
-            catch (_: InvalidClubPhotoException) { }
+            catch (_: InvalidCoverPhotoException) { }
         }
     }
 
     @Test
     fun fiveMegabyteBoundaryIsEnforcedBeforeUploading() {
-        val bytes = image(Bitmap.CompressFormat.PNG).copyOf(ClubPhotoReader.MaxBytes)
-        assertEquals(ClubPhotoReader.MaxBytes, reader.validate(bytes).bytes.size)
-        try { reader.validate(bytes.copyOf(ClubPhotoReader.MaxBytes + 1)); throw AssertionError("Oversized photo accepted") }
-        catch (_: InvalidClubPhotoException) { }
+        val bytes = image(Bitmap.CompressFormat.PNG).copyOf(CoverPhotoReader.MaxBytes)
+        assertEquals(CoverPhotoReader.MaxBytes, reader.validate(bytes).bytes.size)
+        try { reader.validate(bytes.copyOf(CoverPhotoReader.MaxBytes + 1)); throw AssertionError("Oversized photo accepted") }
+        catch (_: InvalidCoverPhotoException) { }
     }
 
     @Test

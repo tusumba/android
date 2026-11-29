@@ -6,8 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tusumba.data.clubs.ClubEditApiException
 import com.example.tusumba.data.clubs.ClubEditingRepository
-import com.example.tusumba.data.clubs.ClubPhotoReader
 import com.example.tusumba.data.local.TokenManager
+import com.example.tusumba.data.photos.CoverPhotoReader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import java.util.UUID
@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 class ClubEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: ClubEditingRepository,
-    private val photoReader: ClubPhotoReader,
+    private val photoReader: CoverPhotoReader,
     private val session: TokenManager,
 ) : ViewModel() {
     private val clubId = savedStateHandle.get<String>("clubId")?.let { runCatching { UUID.fromString(it) }.getOrNull() }

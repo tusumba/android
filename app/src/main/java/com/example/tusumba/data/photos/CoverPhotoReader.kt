@@ -1,4 +1,4 @@
-package com.example.tusumba.data.clubs
+package com.example.tusumba.data.photos
 
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -9,13 +9,27 @@ import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
-class InvalidClubPhotoException : IOException("Invalid club photo")
+class InvalidCoverPhotoException : IOException("Invalid cover photo")
 
-class ClubPhoto(val bytes: ByteArray, val mimeType: String)
+class CoverPhoto(val bytes: ByteArray, val mimeType: String) {
+    fun multipartFile(): MultipartBody.Part {
+        val extension = when (mimeType) {
+            "image/jpeg" -> "jpg"
+            "image/png" -> "png"
+            else -> "webp"
+        }
+        return MultipartBody.Part.createFormData(
+            "file", "cover.$extension", bytes.toRequestBody(mimeType.toMediaType()),
+        )
+    }
+}
 
-class ClubPhotoReader @Inject constructor(@ApplicationContext private val context: Context) {
-    suspend fun read(uri: Uri): ClubPhoto = withContext(Dispatchers.IO) {
+class CoverPhotoReader @Inject constructor(@ApplicationContext private val context: Context) {
+    suspend fun read(uri: Uri): CoverPhoto = withContext(Dispatchers.IO) {
         val bytes = try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 val output = ByteArrayOutputStream()
@@ -26,22 +40,22 @@ class ClubPhotoReader @Inject constructor(@ApplicationContext private val contex
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
-            } ?: throw InvalidClubPhotoException()
+            } ?: throw InvalidCoverPhotoException()
         } catch (_: SecurityException) {
-            throw InvalidClubPhotoException()
+            throw InvalidCoverPhotoException()
         }
         validate(bytes)
     }
 
-    internal fun validate(bytes: ByteArray): ClubPhoto {
-        if (bytes.isEmpty() || bytes.size > MaxBytes) throw InvalidClubPhotoException()
+    internal fun validate(bytes: ByteArray): CoverPhoto {
+        if (bytes.isEmpty() || bytes.size > MaxBytes) throw InvalidCoverPhotoException()
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         val mime = bounds.outMimeType
         if (mime !in setOf("image/jpeg", "image/png", "image/webp") || bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            throw InvalidClubPhotoException()
+            throw InvalidCoverPhotoException()
         }
-        return ClubPhoto(bytes, requireNotNull(mime))
+        return CoverPhoto(bytes, requireNotNull(mime))
     }
 
     companion object {
