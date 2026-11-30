@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Локальная HTTP-заглушка Events, Identity и Ticketing для проверки #19059."""
+"""Локальная HTTP-заглушка Events, Identity и Ticketing для Android."""
 
 import argparse
 import json
@@ -12,6 +12,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 DEMO_USER = "5b0d3a4e-2c1f-4e8a-9d7b-000000000001"
+DEMO_EMAIL = "demo@tusumba.example"
 ORGANIZER = "5b0d3a4e-2c1f-4e8a-9d7b-000000000002"
 FRIENDS = (
     ("5b0d3a4e-2c1f-4e8a-9d7b-000000000003", "Маша", "going"),
@@ -182,6 +183,38 @@ class Handler(BaseHTTPRequestHandler):
                 self.page(rows, params)
         else:
             self.error(404, "not_found", "Путь не поддерживается заглушкой.")
+
+    def do_POST(self):
+        if urlsplit(self.path).path != "/v1/auth/login":
+            self.error(404, "not_found", "Путь не поддерживается заглушкой.")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 16384:
+                raise ValueError()
+            body = json.loads(self.rfile.read(length))
+            login = body["login"]
+            password = body["password"]
+            if not isinstance(login, str) or not isinstance(password, str) or not login.strip() or not password.strip():
+                raise ValueError()
+        except (ValueError, KeyError, TypeError):
+            self.error(422, "validation_error", "Заполните оба поля.")
+            return
+        if login.strip().casefold() not in ("demo", DEMO_EMAIL) or password != "Tusumba123!":
+            self.error(401, "invalid_credentials", "Неверный логин или пароль.")
+            return
+        self.respond(200, {
+            "access_token": APP_DEMO_TOKEN,
+            "refresh_token": "stub-refresh-token",
+            "expires_in": 3600,
+            "user": {
+                "id": DEMO_USER,
+                "email": DEMO_EMAIL,
+                "nickname": "demo",
+                "global_role": "user",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            },
+        })
 
     def do_PUT(self):
         self.change_registration(cancel=False)

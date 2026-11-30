@@ -131,6 +131,25 @@ class CatalogViewModelTest {
     }
 
     @Test
+    fun clearingSearchReloadsTheOriginalFilteredListWithoutWaiting() = runTest {
+        val filters = CatalogFilters(isFree = true)
+        val repo = FakeRepository { current, _ ->
+            if (current.query == "фестиваль") page("festival", total = 1)
+            else page("lecture", "festival", total = 2)
+        }
+        val model = CatalogViewModel(repo)
+        model.setFilters(filters.copy(query = "фестиваль"))
+        advanceUntilIdle()
+        assertEquals(listOf("festival"), content(model).events.map { it.id })
+
+        model.setFilters(filters)
+        runCurrent()
+
+        assertEquals(filters to 1, repo.requests.last())
+        assertEquals(listOf("lecture", "festival"), content(model).events.map { it.id })
+    }
+
+    @Test
     fun obsoleteNextPageCannotOverwriteAChangedFilter() = runTest {
         val late = CompletableDeferred<CatalogPage>()
         val repo = FakeRepository { filters, number ->

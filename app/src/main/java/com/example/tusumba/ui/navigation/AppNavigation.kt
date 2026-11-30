@@ -13,16 +13,23 @@ import com.example.tusumba.ui.auth.AuthScreen
 import com.example.tusumba.ui.auth.AuthViewModel
 import com.example.tusumba.ui.clubs.ClubDetailScreen
 import com.example.tusumba.ui.clubs.ClubsScreen
+import com.example.tusumba.ui.clubs.ClubEditScreen
 import com.example.tusumba.ui.registrations.MyRegistrationsScreen
 import com.example.tusumba.ui.screens.CatalogScreen
 import com.example.tusumba.ui.screens.EventDetailScreen
 import com.example.tusumba.ui.screens.ProfileScreen
+import com.example.tusumba.notifications.PushDestination
+import com.example.tusumba.ui.notifications.PushNotificationSettings
+import com.example.tusumba.ui.notifications.rememberPushNotificationActions
 
 sealed class Screen(val route: String) {
     data object Catalog : Screen("catalog")
     data object Clubs : Screen("clubs")
     data object ClubDetail : Screen("club_detail/{clubId}") {
         fun createRoute(clubId: String) = "club_detail/${Uri.encode(clubId)}"
+    }
+    data object ClubEdit : Screen("club_edit/{clubId}") {
+        fun createRoute(clubId: String) = "club_edit/${Uri.encode(clubId)}"
     }
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/${Uri.encode(eventId)}"
@@ -42,8 +49,21 @@ sealed class Screen(val route: String) {
 fun AppNavigation(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    notificationDestination: PushDestination? = null,
+    onNotificationHandled: () -> Unit = {},
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
+    val notifications = rememberPushNotificationActions(authViewModel.user?.id)
+    LaunchedEffect(notificationDestination) {
+        when (val destination = notificationDestination) {
+            is PushDestination.Event -> navController.navigate(Screen.EventDetail.createRoute(destination.id.toString())) {
+                launchSingleTop = true
+            }
+            PushDestination.Registrations -> navController.navigate(Screen.MyRegistrations.route) { launchSingleTop = true }
+            null -> return@LaunchedEffect
+        }
+        onNotificationHandled()
+    }
     LaunchedEffect(navController, authViewModel) {
         authViewModel.signedOut.collect {
             navController.navigate(Screen.SignIn.route) { launchSingleTop = true }
@@ -76,10 +96,20 @@ fun AppNavigation(
         }
         composable(Screen.ClubDetail.route) {
             ClubDetailScreen(
+                userId = authViewModel.user?.id,
+                onEditClick = { clubId -> navController.navigate(Screen.ClubEdit.createRoute(clubId)) },
                 onBackClick = { navController.popBackStack() },
                 onEventClick = { eventId ->
                     navController.navigate(Screen.EventDetail.createRoute(eventId))
                 },
+            )
+        }
+        composable(Screen.ClubEdit.route) {
+            ClubEditScreen(
+                userId = authViewModel.user?.id,
+                onCancel = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
         composable(Screen.EventDetail.route) {
@@ -101,6 +131,8 @@ fun AppNavigation(
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
                 onSignOut = authViewModel::signOut,
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
+                isSigningOut = authViewModel.isSigningOut,
+                notificationSettings = { PushNotificationSettings(notifications, enabled = !authViewModel.isSigningOut) },
                 onMyRegistrations = {
                     navController.navigate(Screen.MyRegistrations.route) { launchSingleTop = true }
                 },

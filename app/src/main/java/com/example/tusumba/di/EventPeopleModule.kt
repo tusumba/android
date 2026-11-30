@@ -1,9 +1,10 @@
 package com.example.tusumba.di
 
 import com.example.tusumba.data.events.ApiEventPeopleRepository
+import com.example.tusumba.data.events.EventFriendsRepository
 import com.example.tusumba.data.events.EventPeopleRepository
+import com.example.tusumba.data.events.MockEventFriendsRepository
 import com.example.tusumba.data.identity.api.DefaultApi as IdentityApi
-import com.example.tusumba.data.ticketing.api.ParticipantsApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,8 +18,10 @@ object EventPeopleModule {
     @Provides
     @Singleton
     fun providePeopleRepository(retrofit: Retrofit): EventPeopleRepository =
-        ApiEventPeopleRepository(
-            retrofit.create(IdentityApi::class.java),
-            retrofit.create(ParticipantsApi::class.java),
-        )
+        ApiEventPeopleRepository(retrofit.create(IdentityApi::class.java))
+
+    @Provides
+    fun provideEventFriendsRepository(
+        repository: MockEventFriendsRepository
+    ): EventFriendsRepository = repository
 }
