@@ -4,7 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tusumba.data.events.EventFriend
+import com.example.tusumba.data.events.EventFriendsRepository
 import com.example.tusumba.data.events.EventPeopleRepository
+import com.example.tusumba.data.events.FriendInvitationResult
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.registrations.RegistrationApiException
 import com.example.tusumba.data.registrations.RegistrationsRepository
@@ -38,6 +40,8 @@ sealed interface EventDetailContent {
         val accountId: String? = null,
         val organizerName: String? = null,
         val friends: List<EventFriend> = emptyList(),
+        val invitingFriend: Boolean = false,
+        val friendInvitationResult: FriendInvitationResult? = null,
         val registration: Registration? = null,
         val loadingRegistration: Boolean = false,
         val registrationLoadFailed: Boolean = false,
@@ -63,6 +67,7 @@ constructor(
     savedState: SavedStateHandle,
     private val repository: RegistrationsRepository,
     private val people: EventPeopleRepository,
+    private val eventFriends: EventFriendsRepository,
 ) : ViewModel() {
     private val eventId =
         savedState.get<String>("eventId")?.let { runCatching { UUID.fromString(it) }.getOrNull() }
@@ -72,6 +77,7 @@ constructor(
     private var registrationJob: Job? = null
     private var organizerJob: Job? = null
     private var friendsJob: Job? = null
+    private var inviteFriendJob: Job? = null
     private var saveJob: Job? = null
     private var userId: String? = null
     private val loaded
@@ -109,6 +115,7 @@ constructor(
                             updateLoaded { it.copy(organizerName = name) }
                         }
                     refreshRegistration()
+                    loadFriends()
                 } catch (error: IOException) {
                     currentCoroutineContext().ensureActive()
                     mutableState.value =
@@ -123,6 +130,16 @@ constructor(
         if (this.userId == userId) return
         this.userId = userId
         refresh()
+        cancelPersonalRequests()
+        updateLoaded {
+            EventDetailContent.Loaded(
+                it.event,
+                accountId = userId,
+                organizerName = it.organizerName,
+            )
+        }
+        refreshRegistration()
+        loadFriends()
     }
 
     fun refreshRegistration() {
@@ -151,11 +168,9 @@ constructor(
                 } catch (error: IOException) {
                     currentCoroutineContext().ensureActive()
                     if ((error as? RegistrationApiException)?.statusCode == 401) {
-                        friendsJob?.cancel()
                         updateLoaded {
                             it.copy(
                                 registration = null,
-                                friends = emptyList(),
                                 loadingRegistration = false,
                                 saveError = EventRegistrationError.SignInRequired,
                             )
@@ -167,17 +182,40 @@ constructor(
                     }
                 }
             }
-        friendsJob?.cancel()
+    }
+
+    private fun loadFriends() {
+        val current = loaded ?: return
+        if (current.accountId == null) return
         friendsJob =
             viewModelScope.launch {
                 val friends =
                     try {
-                        people.getFriendsGoing(current.event.id)
+                        eventFriends.getFriends(current.event.id)
                     } catch (_: IOException) {
                         emptyList()
                     }
                 currentCoroutineContext().ensureActive()
                 updateLoaded { it.copy(friends = friends) }
+            }
+    }
+
+    fun inviteFriend(friendId: UUID) {
+        val current = loaded ?: return
+        val senderId = current.accountId ?: return
+        if (current.invitingFriend || current.friends.none { it.id == friendId }) return
+
+        updateLoaded { it.copy(invitingFriend = true, friendInvitationResult = null) }
+        inviteFriendJob =
+            viewModelScope.launch {
+                val result =
+                    try {
+                        eventFriends.inviteFriend(current.event.id, senderId, friendId)
+                    } catch (_: IOException) {
+                        FriendInvitationResult.Failed
+                    }
+                currentCoroutineContext().ensureActive()
+                updateLoaded { it.copy(invitingFriend = false, friendInvitationResult = result) }
             }
     }
 
@@ -254,6 +292,7 @@ constructor(
     private fun cancelPersonalRequests() {
         registrationJob?.cancel()
         friendsJob?.cancel()
+        inviteFriendJob?.cancel()
         saveJob?.cancel()
     }
 }

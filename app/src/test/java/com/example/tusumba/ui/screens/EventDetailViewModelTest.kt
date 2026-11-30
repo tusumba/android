@@ -2,7 +2,9 @@ package com.example.tusumba.ui.screens
 
 import androidx.lifecycle.SavedStateHandle
 import com.example.tusumba.data.events.EventFriend
+import com.example.tusumba.data.events.EventFriendsRepository
 import com.example.tusumba.data.events.EventPeopleRepository
+import com.example.tusumba.data.events.FriendInvitationResult
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.events.model.EventStatus
 import com.example.tusumba.data.events.model.Organizer
@@ -74,10 +76,9 @@ class EventDetailViewModelTest {
             coEvery { getRegistration(event.id) } returns null
         }
     private val people =
-        mockk<EventPeopleRepository> {
-            coEvery { getOrganizerName(any()) } returns "Игротека"
-            coEvery { getFriendsGoing(any()) } returns emptyList()
-        }
+        mockk<EventPeopleRepository> { coEvery { getOrganizerName(any()) } returns "Игротека" }
+    private val eventFriends =
+        mockk<EventFriendsRepository> { coEvery { getFriends(any()) } returns emptyList() }
 
     @Test
     fun guestLoadsPublicDetailsAndOrganizerWithoutPersonalRequests() = runTest {
@@ -87,9 +88,11 @@ class EventDetailViewModelTest {
         assertEquals(event, loaded(vm).event)
         assertEquals("Игротека", loaded(vm).organizerName)
         vm.saveRegistration(RegistrationStatus.going)
+        vm.inviteFriend(UUID.randomUUID())
         coVerify(exactly = 0) { repository.getRegistration(any()) }
         coVerify(exactly = 0) { repository.saveRegistration(any(), any(), any()) }
-        coVerify(exactly = 0) { people.getFriendsGoing(any()) }
+        coVerify(exactly = 0) { eventFriends.getFriends(any()) }
+        coVerify(exactly = 0) { eventFriends.inviteFriend(any(), any(), any()) }
     }
 
     @Test
@@ -255,7 +258,7 @@ class EventDetailViewModelTest {
             {
                 withContext(NonCancellable) { stale.await() }
             }
-        coEvery { people.getFriendsGoing(event.id) } coAnswers
+        coEvery { eventFriends.getFriends(event.id) } coAnswers
             {
                 withContext(NonCancellable) { staleFriends.await() }
             }
@@ -276,7 +279,7 @@ class EventDetailViewModelTest {
     @Test
     fun failedOptionalMetadataDoesNotHideEventOrRegistration() = runTest {
         coEvery { people.getOrganizerName(any()) } throws IOException("offline")
-        coEvery { people.getFriendsGoing(any()) } throws IOException("not implemented")
+        coEvery { eventFriends.getFriends(any()) } throws IOException("offline")
         val vm = createViewModel()
         vm.setUser("first-user")
         runCurrent()
@@ -289,11 +292,57 @@ class EventDetailViewModelTest {
     @Test
     fun rendersAvailableFriendsWithNamesAndStatuses() = runTest {
         val friend = EventFriend(UUID.randomUUID(), "Саша", RegistrationStatus.interested)
-        coEvery { people.getFriendsGoing(event.id) } returns listOf(friend)
+        coEvery { eventFriends.getFriends(event.id) } returns listOf(friend)
         val vm = createViewModel()
         vm.setUser("first-user")
         runCurrent()
         assertEquals(listOf(friend), loaded(vm).friends)
+    }
+
+    @Test
+    fun inviteReturnsSuccessDuplicateAndErrorToTheScreen() = runTest {
+        val friend = EventFriend(UUID.randomUUID(), "Саша")
+        coEvery { eventFriends.getFriends(event.id) } returns listOf(friend)
+        coEvery { eventFriends.inviteFriend(event.id, "first-user", friend.id) } returnsMany
+            FriendInvitationResult.entries
+        val vm = createViewModel()
+        vm.setUser("first-user")
+        runCurrent()
+        vm.inviteFriend(UUID.randomUUID())
+        coVerify(exactly = 0) { eventFriends.inviteFriend(any(), any(), any()) }
+
+        for (expected in FriendInvitationResult.entries) {
+            vm.inviteFriend(friend.id)
+            runCurrent()
+            assertEquals(expected, loaded(vm).friendInvitationResult)
+            assertFalse(loaded(vm).invitingFriend)
+        }
+    }
+
+    @Test
+    fun inviteBlocksRepeatedTapsAndDropsTheResultAfterAccountChange() = runTest {
+        val friend = EventFriend(UUID.randomUUID(), "Саша")
+        val response = CompletableDeferred<FriendInvitationResult>()
+        coEvery { eventFriends.getFriends(event.id) } returns listOf(friend)
+        coEvery { eventFriends.inviteFriend(event.id, "first-user", friend.id) } coAnswers
+            {
+                withContext(NonCancellable) { response.await() }
+            }
+        val vm = createViewModel()
+        vm.setUser("first-user")
+        runCurrent()
+        vm.inviteFriend(friend.id)
+        vm.inviteFriend(friend.id)
+        runCurrent()
+        assertTrue(loaded(vm).invitingFriend)
+        coVerify(exactly = 1) { eventFriends.inviteFriend(event.id, "first-user", friend.id) }
+
+        vm.setUser("second-user")
+        response.complete(FriendInvitationResult.Sent)
+        runCurrent()
+        assertEquals("second-user", loaded(vm).accountId)
+        assertNull(loaded(vm).friendInvitationResult)
+        assertFalse(loaded(vm).invitingFriend)
     }
 
     @Test
@@ -316,7 +365,12 @@ class EventDetailViewModelTest {
     @Test
     fun invalidIdDoesNotSendRequests() = runTest {
         val vm =
-            EventDetailViewModel(SavedStateHandle(mapOf("eventId" to "bad-id")), repository, people)
+            EventDetailViewModel(
+                SavedStateHandle(mapOf("eventId" to "bad-id")),
+                repository,
+                people,
+                eventFriends,
+            )
         runCurrent()
         assertEquals(EventDetailContent.Unavailable, vm.state.value)
         coVerify(exactly = 0) { repository.getEvent(any()) }
@@ -374,6 +428,7 @@ class EventDetailViewModelTest {
             SavedStateHandle(mapOf("eventId" to event.id.toString())),
             repository,
             people,
+            eventFriends,
         )
 
     private fun loaded(viewModel: EventDetailViewModel) =

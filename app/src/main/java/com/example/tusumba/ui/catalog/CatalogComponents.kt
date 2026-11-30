@@ -122,6 +122,7 @@ internal fun CatalogBody(
     modifier: Modifier = Modifier,
 ) {
     val content = state.content
+    val searching = state.filters.query.isNotBlank()
     LazyColumn(
         modifier.fillMaxSize().testTag("catalog_list"),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 24.dp),
@@ -134,7 +135,10 @@ internal fun CatalogBody(
             item(key = "count") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.catalog_upcoming),
+                        stringResource(
+                            if (searching) R.string.catalog_search_results
+                            else R.string.catalog_upcoming
+                        ),
                         Modifier.weight(1f).semantics { heading() },
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -160,8 +164,11 @@ internal fun CatalogBody(
                         modifier = Modifier.testTag("catalog_error"),
                         illustration =
                             ContentStateIllustration(
-                                if (state.filters.isActive) R.string.catalog_filter_error
-                                else R.string.catalog_error_title,
+                                when {
+                                    searching -> R.string.catalog_search_error
+                                    state.filters.isActive -> R.string.catalog_filter_error
+                                    else -> R.string.catalog_error_title
+                                },
                                 Icons.Outlined.Info,
                             ),
                     )
@@ -169,13 +176,23 @@ internal fun CatalogBody(
             CatalogContent.Empty ->
                 item(key = "empty") {
                     ContentEmpty(
-                        message = R.string.catalog_empty_description,
+                        message =
+                            if (searching) R.string.catalog_search_empty_hint
+                            else R.string.catalog_empty_description,
                         modifier = Modifier.testTag("catalog_empty"),
-                        action = ContentStateAction(R.string.catalog_reset, onResetFilters),
+                        action =
+                            if (searching)
+                                ContentStateAction(R.string.catalog_clear_search) {
+                                    onFiltersChange(state.filters.copy(query = ""))
+                                }
+                            else ContentStateAction(R.string.catalog_reset, onResetFilters),
                         illustration =
                             ContentStateIllustration(
-                                if (state.filters.isActive) R.string.catalog_filtered_empty
-                                else R.string.catalog_empty_title,
+                                when {
+                                    searching -> R.string.catalog_search_empty
+                                    state.filters.isActive -> R.string.catalog_filtered_empty
+                                    else -> R.string.catalog_empty_title
+                                },
                                 Icons.Outlined.Search,
                             ),
                     )

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.example.tusumba.data.events.EventFriend
+import com.example.tusumba.data.events.FriendInvitationResult
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.events.model.EventStatus
 import com.example.tusumba.data.events.model.Money
@@ -80,6 +81,15 @@ class EventDetailScreenTest {
     }
 
     @Test
+    fun guestCanSignInFromTheFriendsPanel() {
+        var signIn = false
+        show(loaded, authenticated = false, onSignIn = { signIn = true })
+        compose.onNodeWithText("Войдите, чтобы приглашать друзей.").performScrollTo().performClick()
+        assertTrue(signIn)
+        compose.onNodeWithText("Пригласить друга").assertDoesNotExist()
+    }
+
+    @Test
     fun everyVisibilityIsSelectableAndBothActionsWork() {
         val value = mutableStateOf(loaded)
         val statuses = mutableListOf<RegistrationStatus>()
@@ -94,6 +104,7 @@ class EventDetailScreenTest {
                 {},
                 { statuses += it },
                 { value.value = value.value.copy(visibility = it) },
+                {},
                 {},
             )
         }
@@ -222,9 +233,62 @@ class EventDetailScreenTest {
     }
 
     @Test
-    fun emptyFriendsDoNotCreateAnEmptySection() {
+    fun emptyFriendsAreVisibleAndCannotBeInvited() {
         show(loaded)
-        compose.onNodeWithText("Друзья на мероприятии").assertDoesNotExist()
+        compose
+            .onNodeWithText("Пока никто из друзей не отметил участие.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithText("Пригласить друга").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun invitePickerSendsTheSelectedFriend() {
+        val first = EventFriend(UUID.randomUUID(), "Маша", RegistrationStatus.going)
+        val second = EventFriend(UUID.randomUUID(), "Оля")
+        var invited: UUID? = null
+        show(loaded.copy(friends = listOf(first, second)), onInviteFriend = { invited = it })
+        compose.onNodeWithText("Пригласить друга").performScrollTo().performClick()
+        compose.onNodeWithText("Отправить").assertIsNotEnabled()
+        compose.onNodeWithText("Оля").performClick()
+        compose.onNodeWithText("Отправить").performClick()
+        assertEquals(second.id, invited)
+    }
+
+    @Test
+    fun invitationFeedbackChangesAfterRepeatedSendAndFailure() {
+        val friend = EventFriend(UUID.randomUUID(), "Саша")
+        val state = mutableStateOf(loaded.copy(friends = listOf(friend)))
+        val results = FriendInvitationResult.entries.iterator()
+        compose.setContent {
+            EventDetailScreenContent(
+                state = state.value,
+                isAuthenticated = true,
+                onBackClick = {},
+                onSignIn = {},
+                onMyRegistrations = {},
+                onRetry = {},
+                onRetryRegistration = {},
+                onSave = {},
+                onVisibilityChange = {},
+                onInviteFriend = {
+                    state.value = state.value.copy(friendInvitationResult = results.next())
+                },
+                onOpenMap = {},
+            )
+        }
+        val messages =
+            listOf(
+                "Демо-приглашение сохранено.",
+                "Приглашение уже отправлено.",
+                "Не удалось отправить приглашение. Попробуйте позже.",
+            )
+        for (message in messages) {
+            compose.onNodeWithText("Пригласить друга").performScrollTo().performClick()
+            compose.onNodeWithText("Саша").performClick()
+            compose.onNodeWithText("Отправить").performClick()
+            compose.onNodeWithText(message).performScrollTo().assertIsDisplayed()
+        }
     }
 
     @Test
@@ -284,6 +348,7 @@ class EventDetailScreenTest {
         onRegistrationRetry: () -> Unit = {},
         onBack: () -> Unit = {},
         onRetry: () -> Unit = {},
+        onInviteFriend: (UUID) -> Unit = {},
     ) {
         compose.setContent {
             EventDetailScreenContent(
@@ -296,6 +361,7 @@ class EventDetailScreenTest {
                 onRegistrationRetry,
                 {},
                 {},
+                onInviteFriend,
                 onMap,
             )
         }
