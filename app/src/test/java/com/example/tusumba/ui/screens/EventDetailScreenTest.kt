@@ -15,6 +15,7 @@ import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.events.model.EventStatus
 import com.example.tusumba.data.events.model.Money
 import com.example.tusumba.data.events.model.Organizer
+import com.example.tusumba.data.events.model.TeamRole
 import com.example.tusumba.data.ticketing.model.Registration
 import com.example.tusumba.data.ticketing.model.RegistrationSource
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
@@ -224,6 +225,27 @@ class EventDetailScreenTest {
     fun emptyFriendsDoNotCreateAnEmptySection() {
         show(loaded)
         compose.onNodeWithText("Друзья на мероприятии").assertDoesNotExist()
+    }
+
+    @Test
+    fun participantsEntryIsAvailableToOwnersAndAdminsOnly() {
+        val state = mutableStateOf(loaded)
+        var openedEvent: String? = null
+        compose.setContent {
+            EventDetailScreenContent(
+                state.value, true, {}, {}, {}, {}, {}, {}, {}, {},
+                onParticipants = { openedEvent = it },
+            )
+        }
+        for (role in listOf(TeamRole.owner, TeamRole.admin)) {
+            compose.runOnIdle { state.value = loaded.copy(event = event.copy(myRole = role)) }
+            compose.onNodeWithText("Участники").performScrollTo().performClick()
+            assertEquals(event.id.toString(), openedEvent)
+        }
+        for (role in listOf(TeamRole.editor, TeamRole.scanner, null)) {
+            compose.runOnIdle { state.value = loaded.copy(event = event.copy(myRole = role)) }
+            compose.onNodeWithText("Участники").assertDoesNotExist()
+        }
     }
 
     @Test

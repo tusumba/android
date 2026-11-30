@@ -4,7 +4,10 @@ import com.example.tusumba.data.events.model.Organizer
 import com.example.tusumba.data.identity.api.DefaultApi as IdentityApi
 import com.example.tusumba.data.ticketing.api.ParticipantsApi
 import com.example.tusumba.data.ticketing.model.FriendGoing
+import com.example.tusumba.data.ticketing.model.Participant
+import com.example.tusumba.data.ticketing.model.RegistrationSource
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
+import com.example.tusumba.data.ticketing.model.Visibility
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.async
@@ -15,10 +18,22 @@ import kotlinx.coroutines.sync.withPermit
 
 data class EventFriend(val id: UUID, val nickname: String, val status: RegistrationStatus)
 
+data class EventParticipant(
+    val registrationId: UUID,
+    val source: RegistrationSource,
+    val isAnonymous: Boolean,
+    val nickname: String?,
+)
+
+internal class ParticipantsApiException(val statusCode: Int) :
+    IOException("Participants request failed with HTTP $statusCode")
+
 interface EventPeopleRepository {
     suspend fun getOrganizerName(organizer: Organizer): String?
 
     suspend fun getFriendsGoing(eventId: UUID): List<EventFriend>
+
+    suspend fun getParticipants(eventId: UUID): List<EventParticipant>
 }
 
 class ApiEventPeopleRepository(
@@ -37,6 +52,46 @@ class ApiEventPeopleRepository(
         } catch (error: IllegalArgumentException) {
             throw IOException("Invalid friends response", error)
         }
+
+    override suspend fun getParticipants(eventId: UUID): List<EventParticipant> {
+        val participants = linkedMapOf<UUID, Participant>()
+        var page = 1
+        while (true) {
+            val response = try {
+                participantsApi.listParticipants(eventId, page = page, size = 100)
+            } catch (error: IllegalArgumentException) {
+                throw IOException("Invalid participants response", error)
+            }
+            if (!response.isSuccessful) {
+                response.errorBody()?.close()
+                throw ParticipantsApiException(response.code())
+            }
+            val result = response.body() ?: throw IOException("Empty participants response")
+            if (result.page != page || result.propertySize !in 1..100 || result.total < 0) {
+                throw IOException("Invalid participants pagination")
+            }
+            result.items.forEach { participants[it.registrationId] = it }
+            if (result.items.isEmpty() || page.toLong() * result.propertySize >= result.total) break
+            page++
+        }
+
+        return coroutineScope {
+            val permits = Semaphore(3)
+            participants.values.map { participant ->
+                async {
+                    val visibleUserId = participant.userId.takeUnless {
+                        participant.visibility == Visibility.anonymous
+                    }
+                    EventParticipant(
+                        registrationId = participant.registrationId,
+                        source = participant.source,
+                        isAnonymous = visibleUserId == null,
+                        nickname = visibleUserId?.let { permits.withPermit { getNickname(it) } },
+                    )
+                }
+            }.awaitAll()
+        }
+    }
 
     private suspend fun loadFriends(eventId: UUID): List<EventFriend> {
         val friends = mutableListOf<FriendGoing>()
