@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Локальная HTTP-заглушка GET /v1/events для проверки Android без общего стенда."""
+"""Локальная HTTP-заглушка каталога и страницы мероприятия для Android."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ import time
 from datetime import datetime, timedelta, date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
+from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
 
 STATUSES = ("confirmed", "not_confirmed", "held", "not_held")
@@ -28,7 +29,7 @@ def demo_events(today):
         offset = -(number + 1) if status in ("held", "not_held") else number + 1
         event = {
             "id": "9f1e6a52-3c4b-4d7e-8a10-" + format(number + 1, "012d"),
-            "title": title + " · демо " + str(number + 1),
+            "title": "Осенний фестиваль" if number == 0 else title + " · демо " + str(number + 1),
             "date": (today + timedelta(days=offset)).isoformat(),
             "place_address": place,
             "is_free": price is None,
@@ -63,8 +64,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/health":
             self.respond(200, {"status": "ok", "source": "catalog-stub"})
             return
+        if url.path.startswith("/v1/events/"):
+            self.event_detail(url.path.removeprefix("/v1/events/"))
+            return
         if url.path != "/v1/events":
-            self.error(404, "not_found", "В заглушке есть только каталог мероприятий.")
+            self.error(404, "not_found", "В заглушке доступны каталог и страницы мероприятий.")
             return
         params = parse_qs(url.query, keep_blank_values=True)
         try:
@@ -106,6 +110,23 @@ class Handler(BaseHTTPRequestHandler):
         rows.sort(key=lambda event: (event["date"], event["id"]))
         start = (page - 1) * size
         self.respond(200, {"items": rows[start:start + size], "total": len(rows), "page": page, "size": size})
+
+    def event_detail(self, event_id):
+        time.sleep(self.args.delay)
+        if self.args.scenario == "error":
+            self.error(503, "service_unavailable", "Демонстрационная ошибка Events.")
+            return
+        event = next((item for item in self.events if item["id"] == event_id), None)
+        if event is None or self.args.scenario == "empty":
+            self.error(404, "event_not_found", "Мероприятие недоступно.")
+            return
+        self.respond(200, {
+            **event,
+            "description": "Демонстрационное мероприятие из каталога Tusumba.",
+            "organizer": {"type": "club", "club_name": "Клуб НГУ"},
+            "current_version_id": str(uuid5(NAMESPACE_URL, f"tusumba/events/{event_id}/version/1")),
+            "version_no": 1,
+        })
 
 
 def main():

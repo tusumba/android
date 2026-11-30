@@ -30,8 +30,9 @@ class CatalogViewModel @Inject constructor(private val repository: EventsReposit
         val previous = state.value.filters
         if (previous == filters) return
         mutableState.update { it.copy(filters = filters) }
-        val textChanged = previous.query != filters.query || previous.place != filters.place
-        requestFirstPage(if (textChanged) 300 else 0)
+        val typingQuery = previous.query != filters.query && filters.query.isNotBlank()
+        val placeChanged = previous.place != filters.place
+        requestFirstPage(if (typingQuery || placeChanged) 300 else 0)
     }
 
     fun resetFilters() {
