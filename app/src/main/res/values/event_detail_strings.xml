@@ -33,4 +33,13 @@
     <string name="event_registration_save_hint">Нажмите «Пойду» или «Интересно», чтобы сохранить выбор.</string>
     <string name="event_friends">Друзья на мероприятии</string>
     <string name="event_friend_status">%1$s — %2$s</string>
+    <string name="event_friends_demo">Демонстрационный режим</string>
+    <string name="event_friends_empty">Пока никто из друзей не отметил участие.</string>
+    <string name="event_friend_sign_in">Войдите, чтобы приглашать друзей.</string>
+    <string name="event_friend_invite">Пригласить друга</string>
+    <string name="event_friend_send_invitation">Отправить</string>
+    <string name="event_friend_cancel_invitation">Отмена</string>
+    <string name="event_friend_invited">Демо-приглашение сохранено.</string>
+    <string name="event_friend_invitation_duplicate">Приглашение уже отправлено.</string>
+    <string name="event_friend_invitation_error">Не удалось отправить приглашение. Попробуйте позже.</string>
 </resources>

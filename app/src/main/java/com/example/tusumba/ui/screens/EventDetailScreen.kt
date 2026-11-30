@@ -57,6 +57,7 @@ import com.example.tusumba.ui.catalog.CatalogTheme
 import com.example.tusumba.ui.events.EventCover
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 private val EventDateFormat =
@@ -104,6 +105,7 @@ fun EventDetailScreen(
         onRetryRegistration = viewModel::refreshRegistration,
         onSave = viewModel::saveRegistration,
         onVisibilityChange = viewModel::selectVisibility,
+        onInviteFriend = viewModel::inviteFriend,
         onOpenMap = { address ->
             if (!openEventMap(context, address)) scope.launch { snackbar.showSnackbar(mapsError) }
         },
@@ -123,6 +125,7 @@ internal fun EventDetailScreenContent(
     onRetryRegistration: () -> Unit,
     onSave: (RegistrationStatus) -> Unit,
     onVisibilityChange: (Visibility) -> Unit,
+    onInviteFriend: (UUID) -> Unit,
     onOpenMap: (String) -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onEditClick: (String) -> Unit = {},
@@ -239,22 +242,7 @@ internal fun EventDetailScreenContent(
                             onRetryRegistration,
                             onSignIn,
                         )
-                        if (isAuthenticated && state.friends.isNotEmpty()) {
-                            Text(
-                                stringResource(R.string.event_friends),
-                                Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            state.friends.forEach { friend ->
-                                Text(
-                                    stringResource(
-                                        R.string.event_friend_status,
-                                        friend.nickname,
-                                        stringResource(friend.status.label()),
-                                    )
-                                )
-                            }
-                        }
+                        EventFriendsPanel(state, isAuthenticated, onSignIn, onInviteFriend)
                         if (isAuthenticated) {
                             TextButton(onClick = onMyRegistrations, enabled = !state.saving) {
                                 Text(stringResource(R.string.my_registrations_title))

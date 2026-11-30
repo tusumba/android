@@ -84,20 +84,64 @@ class CatalogScreenTest {
     }
 
     @Test
-    fun searchAndEmptyFilterResetAreAvailable() {
-        var filters = CatalogFilters()
+    fun emptyFilteredCatalogStillOffersFilterReset() {
         var reset = false
         show(
-            CatalogUiState(content = CatalogContent.Empty),
-            onFilters = { filters = it },
+            CatalogUiState(CatalogFilters(isFree = false), CatalogContent.Empty),
             onReset = { reset = true },
         )
-        compose.onNodeWithTag("catalog_search").performTextInput("парк")
-        assertEquals("парк", filters.query)
         scrollToText("Сбросить фильтры")
         compose.onNodeWithText("По выбранным фильтрам ничего не найдено.").assertIsDisplayed()
         compose.onNodeWithText("Сбросить фильтры").performClick()
         assertTrue(reset)
+    }
+
+    @Test
+    fun emptySearchCanClearTheQueryWithoutResettingOtherFilters() {
+        var filters = CatalogFilters(isFree = true)
+        show(CatalogUiState(filters, CatalogContent.Empty), onFilters = { filters = it })
+        compose.onNodeWithTag("catalog_search").performTextInput("фестиваль")
+        assertEquals("фестиваль", filters.query)
+        scrollToText("По вашему запросу ничего не найдено.")
+        compose.onNodeWithText("По вашему запросу ничего не найдено.").assertIsDisplayed()
+        scrollToText("Очистить поиск")
+        compose.onNodeWithText("Очистить поиск").performClick()
+        assertEquals(CatalogFilters(isFree = true), filters)
+    }
+
+    @Test
+    fun festivalSearchResultOpensTheEvent() {
+        val festival = event.copy(id = "festival-id", title = "Осенний фестиваль")
+        var opened: String? = null
+        show(
+            CatalogUiState(
+                CatalogFilters(query = "фестиваль"),
+                CatalogContent.Events(listOf(festival)),
+            ),
+            onEvent = { opened = it },
+        )
+        compose.onNodeWithText("Результаты поиска").assertIsDisplayed()
+        scrollToText("Осенний фестиваль")
+        compose.onNodeWithText("Осенний фестиваль").assertIsDisplayed()
+        scrollToText("Подробнее")
+        compose.onNodeWithText("Подробнее").performClick()
+        assertEquals(festival.id, opened)
+    }
+
+    @Test
+    fun failedSearchOffersRetryAndKeepsTheQuery() {
+        var retried = false
+        show(
+            CatalogUiState(CatalogFilters(query = "фестиваль"), CatalogContent.Error),
+            onRetry = { retried = true },
+        )
+        scrollToText("Не удалось выполнить поиск. Попробуйте позже.")
+        compose.onNodeWithText("Не удалось выполнить поиск. Попробуйте позже.").assertIsDisplayed()
+        scrollToText("Повторить")
+        compose.onNodeWithText("Повторить").performClick()
+        assertTrue(retried)
+        compose.onNodeWithTag("catalog_list").performScrollToNode(hasTestTag("catalog_search"))
+        compose.onNodeWithTag("catalog_search").assertTextContains("фестиваль")
     }
 
     @Test

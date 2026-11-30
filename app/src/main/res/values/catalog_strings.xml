@@ -6,6 +6,10 @@
     <string name="catalog_intro">Выбирай интересные события, знакомься с людьми и проводи время ярче.</string>
     <string name="catalog_search">Название мероприятия</string>
     <string name="catalog_clear_search">Очистить поиск</string>
+    <string name="catalog_search_results">Результаты поиска</string>
+    <string name="catalog_search_empty">По вашему запросу ничего не найдено.</string>
+    <string name="catalog_search_empty_hint">Проверьте написание или попробуйте часть названия.</string>
+    <string name="catalog_search_error">Не удалось выполнить поиск. Попробуйте позже.</string>
     <string name="catalog_all">Все</string>
     <string name="catalog_free_events">Бесплатные</string>
     <string name="catalog_paid_events">Платные</string>
