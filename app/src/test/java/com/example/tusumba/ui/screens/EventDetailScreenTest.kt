@@ -298,6 +298,7 @@ class EventDetailScreenTest {
         compose.setContent {
             EventDetailScreenContent(
                 state.value, true, {}, {}, {}, {}, {}, {}, {}, {},
+                onOpenMap = {},
                 onParticipants = { openedEvent = it },
             )
         }

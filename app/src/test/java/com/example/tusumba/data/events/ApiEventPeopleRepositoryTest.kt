@@ -5,8 +5,10 @@ import com.example.tusumba.data.ticketing.model.RegistrationSource
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
 import com.example.tusumba.di.EventPeopleModule
 import com.example.tusumba.di.NetworkModule
+import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
+import kotlin.test.assertFailsWith
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -20,6 +22,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 class ApiEventPeopleRepositoryTest {
+    private val eventId = UUID.randomUUID()
     private val firstUser = UUID.randomUUID()
     private val secondUser = UUID.randomUUID()
     private val responses = mutableMapOf<String, MockResponse>()

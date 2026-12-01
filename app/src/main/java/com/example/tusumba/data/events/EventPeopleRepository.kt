@@ -10,6 +10,11 @@ import com.example.tusumba.data.ticketing.model.RegistrationStatus
 import com.example.tusumba.data.ticketing.model.Visibility
 import java.io.IOException
 import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 data class EventParticipant(
     val registrationId: UUID,
@@ -29,7 +34,10 @@ interface EventPeopleRepository {
     suspend fun getParticipants(eventId: UUID): List<EventParticipant>
 }
 
-class ApiEventPeopleRepository(private val identityApi: IdentityApi) : EventPeopleRepository {
+class ApiEventPeopleRepository(
+    private val identityApi: IdentityApi,
+    private val participantsApi: ParticipantsApi,
+) : EventPeopleRepository {
     override suspend fun getOrganizerName(organizer: Organizer): String? =
         when (organizer.type) {
             Organizer.Type.club -> organizer.clubName?.takeIf { it.isNotBlank() }
