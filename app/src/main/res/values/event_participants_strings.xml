@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_management_title">Управление мероприятием</string>
+    <string name="event_participants_title">Участники</string>
+    <string name="event_participants_loading">Загрузка списка участников…</string>
+    <string name="event_participants_empty">Участников пока нет.</string>
+    <string name="event_participants_error">Не удалось загрузить список участников. Попробуйте позже.</string>
+    <string name="event_participants_forbidden">У вас нет доступа к списку участников.</string>
+    <string name="event_participants_sign_in">Войдите, чтобы открыть список участников.</string>
+    <string name="event_participant_anonymous">Анонимная запись</string>
+    <string name="event_participant_name_unavailable">Имя недоступно</string>
+    <string name="event_participant_ticket">Куплен билет</string>
+    <string name="event_participant_free_signup">Запись на бесплатное событие</string>
+</resources>

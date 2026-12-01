@@ -8,6 +8,7 @@ import com.example.tusumba.data.events.FriendInvitationResult
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.events.model.EventStatus
 import com.example.tusumba.data.events.model.Organizer
+import com.example.tusumba.data.events.model.TeamRole
 import com.example.tusumba.data.registrations.RegistrationApiException
 import com.example.tusumba.data.registrations.RegistrationsRepository
 import com.example.tusumba.data.ticketing.model.Registration
@@ -232,6 +233,21 @@ class EventDetailViewModelTest {
         assertNull(loaded(vm).registration)
         assertFalse(loaded(vm).saving)
         assertFalse(loaded(vm).saved)
+    }
+
+    @Test
+    fun accountChangeReloadsTheEventRole() = runTest {
+        coEvery { repository.getEvent(event.id) } returns event.copy(myRole = TeamRole.owner) andThen event
+        val vm = createViewModel()
+        vm.setUser("owner")
+        runCurrent()
+        assertEquals(TeamRole.owner, loaded(vm).event.myRole)
+
+        vm.setUser("outsider")
+        assertEquals(EventDetailContent.Loading, vm.state.value)
+        runCurrent()
+        assertEquals("outsider", loaded(vm).accountId)
+        assertNull(loaded(vm).event.myRole)
     }
 
     @Test

@@ -51,6 +51,7 @@ import com.example.tusumba.data.catalog.Money
 import com.example.tusumba.data.catalog.formatRubles
 import com.example.tusumba.data.events.canEdit
 import com.example.tusumba.data.events.model.Organizer
+import com.example.tusumba.data.events.model.TeamRole
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
 import com.example.tusumba.data.ticketing.model.Visibility
 import com.example.tusumba.ui.catalog.CatalogTheme
@@ -69,6 +70,7 @@ fun EventDetailScreen(
     onBackClick: () -> Unit,
     onSignIn: () -> Unit,
     onMyRegistrations: () -> Unit,
+    onParticipants: (String) -> Unit,
     onEditClick: (String) -> Unit,
     consumeEditResult: () -> Boolean,
     viewModel: EventDetailViewModel = hiltViewModel(),
@@ -100,6 +102,7 @@ fun EventDetailScreen(
         onBackClick = onBackClick,
         onSignIn = onSignIn,
         onMyRegistrations = onMyRegistrations,
+        onParticipants = onParticipants,
         onEditClick = onEditClick,
         onRetry = viewModel::refresh,
         onRetryRegistration = viewModel::refreshRegistration,
@@ -127,6 +130,7 @@ internal fun EventDetailScreenContent(
     onVisibilityChange: (Visibility) -> Unit,
     onInviteFriend: (UUID) -> Unit,
     onOpenMap: (String) -> Unit,
+    onParticipants: (String) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onEditClick: (String) -> Unit = {},
 ) {
@@ -211,6 +215,21 @@ internal fun EventDetailScreenContent(
                         }
                         HorizontalDivider()
                         Text(event.description, style = MaterialTheme.typography.bodyLarge)
+                        if (
+                            isAuthenticated &&
+                                (event.myRole == TeamRole.owner || event.myRole == TeamRole.admin)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    stringResource(R.string.event_management_title),
+                                    Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                OutlinedButton(onClick = { onParticipants(event.id.toString()) }) {
+                                    Text(stringResource(R.string.event_participants_title))
+                                }
+                            }
+                        }
                         EventCover(event)
                         OutlinedCard(
                             shape = RoundedCornerShape(20.dp),

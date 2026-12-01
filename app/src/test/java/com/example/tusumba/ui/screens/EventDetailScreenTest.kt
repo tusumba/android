@@ -306,6 +306,28 @@ class EventDetailScreenTest {
     }
 
     @Test
+    fun participantsEntryIsAvailableToOwnersAndAdminsOnly() {
+        val state = mutableStateOf(loaded)
+        var openedEvent: String? = null
+        compose.setContent {
+            EventDetailScreenContent(
+                state.value, true, {}, {}, {}, {}, {}, {}, {}, {},
+                onOpenMap = {},
+                onParticipants = { openedEvent = it },
+            )
+        }
+        for (role in listOf(TeamRole.owner, TeamRole.admin)) {
+            compose.runOnIdle { state.value = loaded.copy(event = event.copy(myRole = role)) }
+            compose.onNodeWithText("Участники").performScrollTo().performClick()
+            assertEquals(event.id.toString(), openedEvent)
+        }
+        for (role in listOf(TeamRole.editor, TeamRole.scanner, null)) {
+            compose.runOnIdle { state.value = loaded.copy(event = event.copy(myRole = role)) }
+            compose.onNodeWithText("Участники").assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun eventLoadingKeepsBackNavigationAvailable() {
         var back = false
         show(EventDetailContent.Loading, onBack = { back = true })

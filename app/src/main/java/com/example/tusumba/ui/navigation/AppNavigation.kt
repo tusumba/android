@@ -22,6 +22,7 @@ import com.example.tusumba.ui.screens.ProfileScreen
 import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
+import com.example.tusumba.ui.participants.EventParticipantsScreen
 
 private const val EventEdited = "eventEdited"
 
@@ -37,8 +38,11 @@ sealed class Screen(val route: String) {
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/${Uri.encode(eventId)}"
     }
-    data object EventEdit : Screen("event_edit/{eventId}") {
+data object EventEdit : Screen("event_edit/{eventId}") {
         fun createRoute(eventId: String) = "event_edit/${Uri.encode(eventId)}"
+    }
+        data object EventParticipants : Screen("event_participants/{eventId}") {
+        fun createRoute(eventId: String) = "event_participants/${Uri.encode(eventId)}"
     }
     data object Profile : Screen("profile")
     data object MyRegistrations : Screen("my_registrations")
@@ -132,6 +136,18 @@ fun AppNavigation(
                         navController.navigate(Screen.MyRegistrations.route)
                     }
                 },
+                onParticipants = { eventId ->
+                    navController.navigate(Screen.EventParticipants.createRoute(eventId)) {
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable(Screen.EventParticipants.route) {
+            EventParticipantsScreen(
+                userId = authViewModel.user?.id,
+                onBackClick = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
         composable(Screen.EventEdit.route) {
