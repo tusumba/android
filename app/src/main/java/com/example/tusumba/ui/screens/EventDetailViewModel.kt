@@ -129,6 +129,7 @@ constructor(
     fun setUser(userId: String?) {
         if (this.userId == userId) return
         this.userId = userId
+        refresh()
         cancelPersonalRequests()
         updateLoaded {
             EventDetailContent.Loaded(

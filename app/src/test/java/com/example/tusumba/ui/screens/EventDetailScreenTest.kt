@@ -16,6 +16,7 @@ import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.events.model.EventStatus
 import com.example.tusumba.data.events.model.Money
 import com.example.tusumba.data.events.model.Organizer
+import com.example.tusumba.data.events.model.TeamRole
 import com.example.tusumba.data.ticketing.model.Registration
 import com.example.tusumba.data.ticketing.model.RegistrationSource
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
@@ -62,6 +63,20 @@ class EventDetailScreenTest {
         compose.onNodeWithText(event.description).assertIsDisplayed()
         compose.onNodeWithTag("event_open_map").performScrollTo().performClick()
         assertEquals(event.placeAddress, address)
+    }
+
+    @Test
+    fun editorCanOpenTheFormForThisEvent() {
+        var opened: String? = null
+        show(loaded.copy(event = event.copy(myRole = TeamRole.editor)), onEdit = { opened = it })
+        compose.onNodeWithText("Редактировать").performClick()
+        assertEquals(event.id.toString(), opened)
+    }
+
+    @Test
+    fun scannerCannotOpenTheForm() {
+        show(loaded.copy(event = event.copy(myRole = TeamRole.scanner)))
+        compose.onNodeWithText("Редактировать").assertDoesNotExist()
     }
 
     @Test
@@ -326,6 +341,7 @@ class EventDetailScreenTest {
         onRegistrationRetry: () -> Unit = {},
         onBack: () -> Unit = {},
         onRetry: () -> Unit = {},
+        onEdit: (String) -> Unit = {},
         onInviteFriend: (UUID) -> Unit = {},
     ) {
         compose.setContent {
@@ -341,6 +357,7 @@ class EventDetailScreenTest {
                 {},
                 onInviteFriend,
                 onMap,
+                onEditClick = onEdit,
             )
         }
     }
