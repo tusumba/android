@@ -67,14 +67,21 @@ class ApiApplicationsRepositoryTest {
     }
 
     @Test fun clubApplicationUsesRootClubIdAndPreservesOrganizerThroughApproval() = runTest {
-        val approved = application.replace("\"status\":\"rejected\"", "\"status\":\"approved\"")
-            .replace("\"moderator_comment\":\"Уточните адрес\"", "\"club_id\":\"$id\",\"result_object_id\":\"$id\"")
-        server.enqueue(response(approved, 201))
-        val result = repository.submit(ApplicationCreate(ApplicationType.event, clubId = id,
+        val onReview = application.replace("\"status\":\"rejected\"", "\"status\":\"on_review\"")
+            .replace("\"moderator_comment\":\"Уточните адрес\"", "\"club_id\":\"$id\"")
+        val approved = onReview.replace("\"status\":\"on_review\"", "\"status\":\"approved\"")
+            .replace("\"club_id\":\"$id\"", "\"club_id\":\"$id\",\"result_object_id\":\"$id\"")
+        server.enqueue(response(onReview, 201))
+        val submitted = repository.submit(ApplicationCreate(ApplicationType.event, clubId = id,
             event = EventApplicationData("Концерт", "Описание", LocalDate.of(2026,12,1), "НГУ", true)))
         val body = json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
         assertEquals(id.toString(), body.getValue("club_id").jsonPrimitive.content)
         assertFalse(body.getValue("event").jsonObject.containsKey("club_id"))
+        assertEquals(ApplicationStatus.on_review, submitted.status)
+        assertEquals(id, submitted.clubId)
+        server.enqueue(response(approved))
+        val result = repository.get(submitted.id)
+        assertEquals("/v1/me/applications/$id", server.takeRequest().path)
         assertEquals(id, result.clubId)
         assertEquals(id, result.resultObjectId)
         assertEquals(ApplicationStatus.approved, result.status)
