@@ -65,4 +65,31 @@ class ApiApplicationsRepositoryTest {
         server.enqueue(response("unavailable", 503))
         try { repository.get(id); fail() } catch (error: ApplicationFailure) { assertTrue(error.message.contains("Попробуйте позже")) }
     }
+
+    @Test fun clubApplicationUsesRootClubIdAndPreservesOrganizerThroughApproval() = runTest {
+        val approved = application.replace("\"status\":\"rejected\"", "\"status\":\"approved\"")
+            .replace("\"moderator_comment\":\"Уточните адрес\"", "\"club_id\":\"$id\",\"result_object_id\":\"$id\"")
+        server.enqueue(response(approved, 201))
+        val result = repository.submit(ApplicationCreate(ApplicationType.event, clubId = id,
+            event = EventApplicationData("Концерт", "Описание", LocalDate.of(2026,12,1), "НГУ", true)))
+        val body = json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals(id.toString(), body.getValue("club_id").jsonPrimitive.content)
+        assertFalse(body.getValue("event").jsonObject.containsKey("club_id"))
+        assertEquals(id, result.clubId)
+        assertEquals(id, result.resultObjectId)
+        assertEquals(ApplicationStatus.approved, result.status)
+    }
+
+    @Test fun forbiddenAndServiceFailureUseRequirementMessages() = runTest {
+        val value = ApplicationCreate(ApplicationType.event, clubId = id)
+        server.enqueue(response("""{"error":{"code":"club_forbidden","message":"У вас нет прав на выбранную секцию."}}""", 403))
+        try { repository.submit(value); fail() } catch (error: ApplicationFailure) {
+            assertEquals("club_forbidden", error.code)
+            assertEquals("У вас нет прав на выбранную секцию.", error.message)
+        }
+        server.enqueue(response("Internal upstream details", 503))
+        try { repository.submit(value); fail() } catch (error: ApplicationFailure) {
+            assertEquals("Не удалось отправить заявку. Попробуйте позже.", error.message)
+        }
+    }
 }

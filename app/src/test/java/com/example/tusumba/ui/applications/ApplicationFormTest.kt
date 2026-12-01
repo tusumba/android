@@ -34,4 +34,11 @@ class ApplicationFormTest {
         assertEquals(mapOf("telegram" to "@club"), request.clubPage?.contacts)
         assertTrue(form.copy(description = "x".repeat(1001)).errors(today).containsKey("club_page.description"))
     }
+
+    @Test fun organizerIsIncludedOnlyForEventApplications() {
+        val clubId = java.util.UUID.randomUUID()
+        assertEquals(clubId, valid.copy(clubId = clubId).request().clubId)
+        assertNull(valid.request().clubId)
+        assertNull(valid.copy(type = ApplicationType.club_page, clubId = clubId).request().clubId)
+    }
 }

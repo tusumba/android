@@ -18,6 +18,7 @@ internal data class ApplicationForm(
     val schedule: String = "",
     val telegram: String = "",
     val email: String = "",
+    val clubId: java.util.UUID? = null,
 ) {
     fun priceInKopecks(): Int? = try {
         price.trim().replace(',', '.').takeIf { it.matches(Regex("[0-9]+(\\.[0-9]{1,2})?")) }
@@ -45,7 +46,7 @@ internal data class ApplicationForm(
     }
 
     fun request(): ApplicationCreate = if (type == ApplicationType.event) {
-        ApplicationCreate(type, event = EventApplicationData(title.trim(), description.trim(),
+        ApplicationCreate(type, clubId = clubId, event = EventApplicationData(title.trim(), description.trim(),
             LocalDate.parse(date.trim()), place.trim(), free,
             if (free) null else Money(requireNotNull(priceInKopecks()), Money.Currency.RUB)))
     } else {

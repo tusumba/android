@@ -43,7 +43,7 @@ android {
 
     buildTypes {
         debug {
-            // Wi-Fi адрес компьютера с Docker; можно переопределить через -PapiBaseUrl.
+            // Для эмулятора localhost компьютера — это 10.0.2.2.
             buildConfigField("String", "BASE_URL", "\"$debugApiBaseUrl\"")
         }
         release {

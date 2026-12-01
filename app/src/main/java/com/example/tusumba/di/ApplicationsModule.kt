@@ -14,6 +14,10 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object ApplicationsModule {
     @Provides @Singleton
+    fun organizerClubs(api: com.example.tusumba.data.events.api.ClubsApi): OrganizerClubsRepository =
+        ApiOrganizerClubsRepository(api)
+
+    @Provides @Singleton
     fun repository(retrofit: Retrofit, json: Json): ApplicationsRepository =
         ApiApplicationsRepository(retrofit.create(ApplicationsApi::class.java), json)
 }

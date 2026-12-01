@@ -14,6 +14,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tusumba.data.moderation.model.*
+import com.example.tusumba.data.applications.OrganizerClub
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +34,7 @@ fun ApplicationsScreen(
         viewModel.account(userId)
         if (mode == "list") viewModel.list()
         if (mode == "detail" && applicationId != null) viewModel.detail(applicationId)
+        if (mode == "form") viewModel.loadOrganizerClubs()
         onPauseOrDispose { }
     }
     LaunchedEffect(state.submittedId) {
@@ -66,7 +68,8 @@ fun ApplicationsScreen(
                 when (mode) {
                     "form" -> item {
                         ApplicationFormContent(state.form, state.fields, state.loading || state.submittedId != null,
-                            viewModel::edit, viewModel::submit)
+                            viewModel::edit, viewModel::submit,
+                            state.clubs, state.clubsLoading, state.clubsLoaded, state.clubsError, viewModel::loadOrganizerClubs)
                     }
                     "detail" -> state.detail?.let { application ->
                         item { ApplicationDetails(application, onObject) }
@@ -83,6 +86,7 @@ fun ApplicationsScreen(
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(application.title(), style = MaterialTheme.typography.titleMedium)
                                     Text(if (application.type == ApplicationType.event) "Мероприятие" else "Страница секции")
+                                    if (application.clubId != null) Text("От имени секции")
                                     Text(application.status.label())
                                     Text("Подана: ${application.createdAt.toLocalDate()}")
                                 }
@@ -105,6 +109,11 @@ internal fun ApplicationFormContent(
     busy: Boolean,
     onChange: (ApplicationForm) -> Unit,
     onSubmit: () -> Unit,
+    clubs: List<OrganizerClub> = emptyList(),
+    clubsLoading: Boolean = false,
+    clubsLoaded: Boolean = false,
+    clubsError: String? = null,
+    onReloadClubs: () -> Unit = {},
 ) {
     val event = form.type == ApplicationType.event
     val prefix = if (event) "event" else "club_page"
@@ -120,7 +129,8 @@ internal fun ApplicationFormContent(
         ApplicationField("Название *", form.title, errors["$prefix.${if (event) "title" else "name"}"], busy) { onChange(form.copy(title = it)) }
         ApplicationField("Описание *", form.description, errors["$prefix.description"], busy, multiline = true) { onChange(form.copy(description = it)) }
         if (event) {
-            Text("Организатор: вы. После одобрения вы станете владельцем команды мероприятия.")
+            OrganizerClubSelector(form.clubId, clubs, clubsLoading, clubsLoaded, clubsError, errors["club_id"], busy,
+                onReloadClubs, { onChange(form.copy(clubId = it)) })
             ApplicationField("Дата * (ГГГГ-ММ-ДД)", form.date, errors["event.date"], busy) { onChange(form.copy(date = it)) }
             ApplicationField("Место проведения *", form.place, errors["event.place_address"], busy) { onChange(form.copy(place = it)) }
             Row {
@@ -135,14 +145,58 @@ internal fun ApplicationFormContent(
             ApplicationField("Telegram", form.telegram, errors["club_page.contacts.telegram"], busy) { onChange(form.copy(telegram = it)) }
             ApplicationField("Email", form.email, errors["club_page.contacts.email"], busy, keyboard = KeyboardType.Email) { onChange(form.copy(email = it)) }
         }
-        val visibleFields = setOf("$prefix.${if (event) "title" else "name"}", "$prefix.description",
+        val visibleFields = setOf("club_id", "$prefix.${if (event) "title" else "name"}", "$prefix.description",
             "event.date", "event.place_address", "event.price", "event.price.amount", "club_page.meeting_place",
             "club_page.schedule", "club_page.contacts.telegram", "club_page.contacts.email")
         errors.filterKeys { it !in visibleFields }.values.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = onSubmit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        val canSubmit = !event || form.clubId == null || (clubsLoaded && !clubsLoading && clubs.any { it.id == form.clubId })
+        Button(onClick = onSubmit, enabled = !busy && canSubmit, modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "Отправка…" else "Отправить на проверку")
         }
     }
+}
+
+@Composable
+internal fun OrganizerClubSelector(
+    selectedId: java.util.UUID?,
+    clubs: List<OrganizerClub>,
+    loading: Boolean,
+    loaded: Boolean,
+    loadError: String?,
+    fieldError: String?,
+    busy: Boolean,
+    onReload: () -> Unit,
+    onSelect: (java.util.UUID?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(busy, loading) { if (busy || loading) expanded = false }
+    Text("Организатор", style = MaterialTheme.typography.titleMedium)
+    Box {
+        OutlinedButton(onClick = { expanded = true }, enabled = !busy && !loading, modifier = Modifier.fillMaxWidth()) {
+            Text(if (selectedId == null) "Вы (личная заявка)" else clubs.find { it.id == selectedId }?.name ?: "Выбранная секция недоступна")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text("Вы (личная заявка)") },
+                onClick = { expanded = false; onSelect(null) })
+            if (loaded) clubs.forEach { club ->
+                DropdownMenuItem(text = { Text(club.name) },
+                    onClick = { expanded = false; onSelect(club.id) })
+            }
+        }
+    }
+    if (loading) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        Text("Загрузка доступных секций…")
+    } else {
+        if (loadError != null) Text(loadError, color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        else if (loaded && clubs.isEmpty()) Text("У вас пока нет секций, от имени которых можно подать заявку.")
+        else Text("Можно выбрать только секцию, которой вы управляете.")
+        TextButton(onClick = onReload, enabled = !busy) {
+            Text(if (loadError != null) "Повторить загрузку секций" else "Обновить секции")
+        }
+    }
+    fieldError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
 
 @Composable
@@ -167,6 +221,12 @@ internal fun ApplicationDetails(application: Application, onObject: (String, Boo
         Text(application.title(), style = MaterialTheme.typography.headlineSmall)
         Text(application.status.label(), style = MaterialTheme.typography.titleMedium)
         Text("Подана: ${application.createdAt.toLocalDate()}")
+        if (application.type == ApplicationType.event) {
+            application.clubId?.let { clubId ->
+                Text("Организатор: секция")
+                TextButton(onClick = { onObject(clubId.toString(), false) }) { Text("Секция-организатор") }
+            } ?: Text("Организатор: вы")
+        }
         application.processedAt?.let { Text("Рассмотрена: ${it.toLocalDate()}") }
         if (application.status == ApplicationStatus.rejected) Text("Заявка отклонена. Ознакомьтесь с комментарием модератора.")
         application.moderatorComment?.takeIf { it.isNotBlank() }?.let {

@@ -21,10 +21,12 @@ class ApplicationsViewModelTest {
         override suspend fun get(id: UUID): Application = application()
     }
 
+    private fun viewModel(repository: ApplicationsRepository) = ApplicationsViewModel(repository, OrganizerClubsRepository { emptyList() })
+
     @Test fun invalidFormNeverCallsServerAndDoubleTapSubmitsOnce() = runTest {
         val pending = CompletableDeferred<Application>()
         var calls = 0
-        val vm = ApplicationsViewModel(object : Repository() {
+        val vm = viewModel(object : Repository() {
             override suspend fun submit(value: ApplicationCreate): Application { calls++; return pending.await() }
         })
         vm.account("user")
@@ -42,7 +44,7 @@ class ApplicationsViewModelTest {
 
     @Test fun accountChangeDiscardsLatePersonalResponseAndDraft() = runTest {
         val pending = CompletableDeferred<ApplicationPage>()
-        val vm = ApplicationsViewModel(object : Repository() {
+        val vm = viewModel(object : Repository() {
             override suspend fun list(page: Int): ApplicationPage = withContext(NonCancellable) { pending.await() }
         })
         vm.account("first")
@@ -58,7 +60,7 @@ class ApplicationsViewModelTest {
     @Test fun failedNextPageRetainsRowsAndRetriesSamePage() = runTest {
         val pages = mutableListOf<Int>()
         var fail = true
-        val vm = ApplicationsViewModel(object : Repository() {
+        val vm = viewModel(object : Repository() {
             override suspend fun list(page: Int): ApplicationPage {
                 pages += page
                 if (page == 2 && fail) throw ApplicationFailure(503, "service_unavailable", "Ошибка")
@@ -76,7 +78,7 @@ class ApplicationsViewModelTest {
     }
 
     @Test fun serverValidationIsAssignedToFieldsAndUnauthorizedRequiresLogin() = runTest {
-        val vm = ApplicationsViewModel(object : Repository() {
+        val vm = viewModel(object : Repository() {
             override suspend fun submit(value: ApplicationCreate): Application = throw ApplicationFailure(422, "validation_error", "Проверьте поля", mapOf("event.date" to "Дата в прошлом"))
             override suspend fun list(page: Int): ApplicationPage = throw ApplicationFailure(401, "invalid_token", "Войдите")
         })

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tusumba.data.applications.*
 import com.example.tusumba.data.moderation.model.Application
+import com.example.tusumba.data.moderation.model.ApplicationType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import java.util.UUID
@@ -22,13 +23,21 @@ internal data class ApplicationsState(
     val error: String? = null,
     val signInRequired: Boolean = false,
     val submittedId: String? = null,
+    val clubs: List<OrganizerClub> = emptyList(),
+    val clubsLoading: Boolean = false,
+    val clubsLoaded: Boolean = false,
+    val clubsError: String? = null,
 )
 
 @HiltViewModel
-class ApplicationsViewModel @Inject constructor(private val repository: ApplicationsRepository) : ViewModel() {
+class ApplicationsViewModel @Inject constructor(
+    private val repository: ApplicationsRepository,
+    private val organizerClubs: OrganizerClubsRepository,
+) : ViewModel() {
     private val mutable = MutableStateFlow(ApplicationsState())
     internal val state = mutable.asStateFlow()
     private var job: Job? = null
+    private var clubsJob: Job? = null
 
     fun account(userId: String?) {
         if (state.value.userId == userId) {
@@ -36,12 +45,39 @@ class ApplicationsViewModel @Inject constructor(private val repository: Applicat
             return
         }
         job?.cancel()
+        clubsJob?.cancel()
         mutable.value = ApplicationsState(userId = userId)
     }
 
     internal fun edit(form: ApplicationForm) {
         if (state.value.loading) return
+        if (form.clubId != state.value.form.clubId && form.clubId != null &&
+            (!state.value.clubsLoaded || state.value.clubs.none { it.id == form.clubId })) {
+            mutable.value = state.value.copy(fields = mapOf("club_id" to "У вас нет прав на выбранную секцию."))
+            return
+        }
         mutable.value = state.value.copy(form = form, fields = emptyMap(), error = null)
+    }
+
+    fun loadOrganizerClubs() {
+        if (state.value.userId == null || state.value.clubsLoading) return
+        mutable.value = state.value.copy(clubsLoading = true, clubsLoaded = false, clubsError = null)
+        clubsJob = viewModelScope.launch {
+            try {
+                val clubs = organizerClubs.load()
+                currentCoroutineContext().ensureActive()
+                val selected = state.value.form.clubId
+                mutable.value = state.value.copy(clubs = clubs, clubsLoading = false, clubsLoaded = true,
+                    fields = if (selected != null && clubs.none { it.id == selected })
+                        state.value.fields + ("club_id" to "У вас нет прав на выбранную секцию.")
+                    else state.value.fields - "club_id")
+            } catch (error: IOException) {
+                currentCoroutineContext().ensureActive()
+                mutable.value = state.value.copy(clubsLoading = false,
+                    clubsError = "Не удалось загрузить доступные секции. Попробуйте позже.",
+                    signInRequired = state.value.signInRequired || (error as? ApplicationFailure)?.status == 401)
+            }
+        }
     }
 
     fun list(more: Boolean = false) {
@@ -73,7 +109,11 @@ class ApplicationsViewModel @Inject constructor(private val repository: Applicat
     fun submit() {
         if (state.value.userId == null || state.value.loading || state.value.submittedId != null) return
         val form = state.value.form
-        val errors = form.errors()
+        val errors = form.errors().toMutableMap()
+        if (form.type == ApplicationType.event && form.clubId != null &&
+            (!state.value.clubsLoaded || state.value.clubs.none { it.id == form.clubId })) {
+            errors["club_id"] = "У вас нет прав на выбранную секцию."
+        }
         mutable.value = state.value.copy(fields = errors, error = null)
         if (errors.isNotEmpty()) return
         launchRequest("Не удалось отправить заявку. Попробуйте позже.") {
@@ -91,10 +131,16 @@ class ApplicationsViewModel @Inject constructor(private val repository: Applicat
             catch (error: IOException) {
                 currentCoroutineContext().ensureActive()
                 val failure = error as? ApplicationFailure
+                val clubForbidden = failure?.code == "club_forbidden" ||
+                    (failure?.status == 403 && state.value.form.clubId != null)
                 mutable.value = state.value.copy(loading = false,
-                    fields = failure?.fields.orEmpty(), signInRequired = failure?.status == 401,
+                    fields = if (clubForbidden) mapOf("club_id" to "У вас нет прав на выбранную секцию.") else failure?.fields.orEmpty(),
+                    clubsLoaded = state.value.clubsLoaded && !clubForbidden,
+                    signInRequired = failure?.status == 401,
                     error = when {
                         failure?.status == 401 -> "Войдите, чтобы продолжить."
+                        clubForbidden -> "У вас нет прав на выбранную секцию."
+                        failure?.code == "club_not_found" -> "Секция недоступна."
                         failure?.status == 404 -> "Заявка недоступна."
                         failure?.code == "application_duplicate" -> "У вас уже есть активная заявка на этот объект."
                         failure != null -> failure.message
