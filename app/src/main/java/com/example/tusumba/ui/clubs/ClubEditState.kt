@@ -1,8 +1,8 @@
 package com.example.tusumba.ui.clubs
 
-import com.example.tusumba.data.clubs.ClubPhoto
 import com.example.tusumba.data.events.model.ClubDetail
 import com.example.tusumba.data.events.model.ClubUpdate
+import com.example.tusumba.data.photos.CoverPhoto
 import java.util.UUID
 
 internal fun String.clubFieldLength(): Int = codePointCount(0, length)
@@ -46,7 +46,7 @@ data class ClubEditDraft(
 sealed interface ClubPhotoChange {
     data object Keep : ClubPhotoChange
     data object Delete : ClubPhotoChange
-    data class Replace(val photo: ClubPhoto) : ClubPhotoChange
+    data class Replace(val photo: CoverPhoto) : ClubPhotoChange
 }
 
 enum class ClubEditError { Required, TooLong, DuplicateContacts, FileInvalid, SaveFailed }

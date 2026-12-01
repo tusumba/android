@@ -164,16 +164,18 @@ internal fun CatalogFiltersPanel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CatalogDateFilter(
+internal fun CatalogDateFilter(
     label: Int,
     date: LocalDate?,
     onChange: (LocalDate?) -> Unit,
     modifier: Modifier = Modifier,
     emptyLabel: Int = R.string.catalog_any_date,
+    enabled: Boolean = true,
+    allowClear: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     val formatter = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy") }
-    OutlinedButton(onClick = { open = true }, modifier = modifier) {
+    OutlinedButton(onClick = { open = true }, modifier = modifier, enabled = enabled) {
         Column {
             Text(stringResource(label), style = MaterialTheme.typography.labelSmall)
             Text(date?.format(formatter) ?: stringResource(emptyLabel))
@@ -204,13 +206,13 @@ private fun CatalogDateFilter(
             },
             dismissButton = {
                 Row {
-                    TextButton(
-                        onClick = {
+                    if (allowClear) {
+                        TextButton(onClick = {
                             onChange(null)
                             open = false
+                        }) {
+                            Text(stringResource(R.string.catalog_date_clear))
                         }
-                    ) {
-                        Text(stringResource(R.string.catalog_date_clear))
                     }
                     TextButton(onClick = { open = false }) {
                         Text(stringResource(R.string.catalog_date_cancel))

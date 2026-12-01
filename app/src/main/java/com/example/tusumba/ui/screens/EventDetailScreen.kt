@@ -49,11 +49,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tusumba.R
 import com.example.tusumba.data.catalog.Money
 import com.example.tusumba.data.catalog.formatRubles
+import com.example.tusumba.data.events.canEdit
 import com.example.tusumba.data.events.model.Organizer
 import com.example.tusumba.data.events.model.TeamRole
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
 import com.example.tusumba.data.ticketing.model.Visibility
 import com.example.tusumba.ui.catalog.CatalogTheme
+import com.example.tusumba.ui.events.EventCover
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
@@ -69,12 +71,14 @@ fun EventDetailScreen(
     onSignIn: () -> Unit,
     onMyRegistrations: () -> Unit,
     onParticipants: (String) -> Unit,
+    onEditClick: (String) -> Unit,
+    consumeEditResult: () -> Boolean,
     viewModel: EventDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
         viewModel.setUser(userId)
-        viewModel.refreshRegistration()
+        if (consumeEditResult()) viewModel.refresh() else viewModel.refreshRegistration()
         onPauseOrDispose {}
     }
     val visibleState =
@@ -99,6 +103,7 @@ fun EventDetailScreen(
         onSignIn = onSignIn,
         onMyRegistrations = onMyRegistrations,
         onParticipants = onParticipants,
+        onEditClick = onEditClick,
         onRetry = viewModel::refresh,
         onRetryRegistration = viewModel::refreshRegistration,
         onSave = viewModel::saveRegistration,
@@ -127,6 +132,7 @@ internal fun EventDetailScreenContent(
     onOpenMap: (String) -> Unit,
     onParticipants: (String) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onEditClick: (String) -> Unit = {},
 ) {
     CatalogTheme {
         Scaffold(
@@ -175,6 +181,11 @@ internal fun EventDetailScreenContent(
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                         )
+                        if (isAuthenticated && event.canEdit) {
+                            OutlinedButton(onClick = { onEditClick(event.id.toString()) }) {
+                                Text(stringResource(R.string.event_edit_action))
+                            }
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 event.date.format(EventDateFormat),
@@ -219,6 +230,7 @@ internal fun EventDetailScreenContent(
                                 }
                             }
                         }
+                        EventCover(event)
                         OutlinedCard(
                             shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.fillMaxWidth(),

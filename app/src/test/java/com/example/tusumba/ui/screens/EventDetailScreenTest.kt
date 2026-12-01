@@ -66,6 +66,20 @@ class EventDetailScreenTest {
     }
 
     @Test
+    fun editorCanOpenTheFormForThisEvent() {
+        var opened: String? = null
+        show(loaded.copy(event = event.copy(myRole = TeamRole.editor)), onEdit = { opened = it })
+        compose.onNodeWithText("Редактировать").performClick()
+        assertEquals(event.id.toString(), opened)
+    }
+
+    @Test
+    fun scannerCannotOpenTheForm() {
+        show(loaded.copy(event = event.copy(myRole = TeamRole.scanner)))
+        compose.onNodeWithText("Редактировать").assertDoesNotExist()
+    }
+
+    @Test
     fun guestGetsSignInPromptAndNoAnonymousSignupButton() {
         var signIn = false
         show(loaded, authenticated = false, onSignIn = { signIn = true })
@@ -349,6 +363,7 @@ class EventDetailScreenTest {
         onRegistrationRetry: () -> Unit = {},
         onBack: () -> Unit = {},
         onRetry: () -> Unit = {},
+        onEdit: (String) -> Unit = {},
         onInviteFriend: (UUID) -> Unit = {},
     ) {
         compose.setContent {
@@ -364,6 +379,7 @@ class EventDetailScreenTest {
                 {},
                 onInviteFriend,
                 onMap,
+                onEditClick = onEdit,
             )
         }
     }

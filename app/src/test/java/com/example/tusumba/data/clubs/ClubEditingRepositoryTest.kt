@@ -5,6 +5,7 @@ import com.example.tusumba.data.events.api.PhotosApi
 import com.example.tusumba.data.events.model.ClubUpdate
 import com.example.tusumba.data.local.TokenManager
 import com.example.tusumba.data.network.AuthInterceptor
+import com.example.tusumba.data.photos.CoverPhoto
 import com.example.tusumba.di.NetworkModule
 import io.mockk.every
 import io.mockk.mockk
@@ -68,7 +69,7 @@ class ClubEditingRepositoryTest {
     @Test
     fun uploadUsesPutMultipartAndTheFileField() = runTest {
         server.enqueue(MockResponse().setBody("""{"photo_url":"/v1/clubs/$id/photo"}"""))
-        val url = repository.uploadPhoto(id, ClubPhoto("test_image".toByteArray(), "image/png"))
+        val url = repository.uploadPhoto(id, CoverPhoto("test_image".toByteArray(), "image/png"))
         val request = server.takeRequest()
         assertEquals("PUT", request.method)
         assertEquals("/v1/clubs/$id/photo", request.path)

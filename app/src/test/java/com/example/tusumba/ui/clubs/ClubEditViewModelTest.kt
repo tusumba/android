@@ -5,12 +5,12 @@ import androidx.lifecycle.SavedStateHandle
 import com.example.tusumba.data.auth.AuthUser
 import com.example.tusumba.data.clubs.ClubEditApiException
 import com.example.tusumba.data.clubs.ClubEditingRepository
-import com.example.tusumba.data.clubs.ClubPhoto
-import com.example.tusumba.data.clubs.ClubPhotoReader
-import com.example.tusumba.data.clubs.InvalidClubPhotoException
 import com.example.tusumba.data.events.model.ClubDetail
 import com.example.tusumba.data.events.model.ClubUpdate
 import com.example.tusumba.data.local.TokenManager
+import com.example.tusumba.data.photos.CoverPhoto
+import com.example.tusumba.data.photos.CoverPhotoReader
+import com.example.tusumba.data.photos.InvalidCoverPhotoException
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -40,13 +40,13 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClubEditViewModelTest {
     private val repository = mockk<ClubEditingRepository>()
-    private val reader = mockk<ClubPhotoReader>()
+    private val reader = mockk<CoverPhotoReader>()
     private val session = mockk<TokenManager>()
     private val id = UUID.fromString("550e8400-e29b-41d4-a716-446655440000")
     private val club = ClubDetail(id, "Шахматы", "Играем вместе", id, 1, true,
         schedule = "Среда, 18:00", meetingPlace = "НГУ", contacts = mapOf("email" to "chess@example.org"), photoUrl = "/photo")
     private var user: AuthUser? = AuthUser("first", "first@example.org", "first")
-    private val photo = ClubPhoto(byteArrayOf(1, 2), "image/png")
+    private val photo = CoverPhoto(byteArrayOf(1, 2), "image/png")
     private val selectedUri = mockk<Uri>()
 
     @Before
@@ -167,7 +167,7 @@ class ClubEditViewModelTest {
     @Test
     fun invalidNewSelectionKeepsTheExistingPhotoAndShowsFileError() = runTest {
         val vm = viewModel(); runCurrent()
-        coEvery { reader.read(selectedUri) } throws InvalidClubPhotoException()
+        coEvery { reader.read(selectedUri) } throws InvalidCoverPhotoException()
         vm.selectPhoto(selectedUri); runCurrent()
         assertEquals(ClubPhotoChange.Keep, vm.editing().photo)
         assertEquals(ClubEditError.FileInvalid, vm.editing().error)

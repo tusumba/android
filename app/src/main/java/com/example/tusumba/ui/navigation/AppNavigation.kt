@@ -1,6 +1,7 @@
 package com.example.tusumba.ui.navigation
 
 import android.net.Uri
+import com.example.tusumba.ui.applications.ApplicationsScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -13,6 +14,7 @@ import com.example.tusumba.ui.auth.AuthViewModel
 import com.example.tusumba.ui.clubs.ClubDetailScreen
 import com.example.tusumba.ui.clubs.ClubsScreen
 import com.example.tusumba.ui.clubs.ClubEditScreen
+import com.example.tusumba.ui.events.EventEditScreen
 import com.example.tusumba.ui.registrations.MyRegistrationsScreen
 import com.example.tusumba.ui.screens.CatalogScreen
 import com.example.tusumba.ui.screens.EventDetailScreen
@@ -21,6 +23,8 @@ import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
 import com.example.tusumba.ui.participants.EventParticipantsScreen
+
+private const val EventEdited = "eventEdited"
 
 sealed class Screen(val route: String) {
     data object Catalog : Screen("catalog")
@@ -34,11 +38,19 @@ sealed class Screen(val route: String) {
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/${Uri.encode(eventId)}"
     }
-    data object EventParticipants : Screen("event_participants/{eventId}") {
+data object EventEdit : Screen("event_edit/{eventId}") {
+        fun createRoute(eventId: String) = "event_edit/${Uri.encode(eventId)}"
+    }
+        data object EventParticipants : Screen("event_participants/{eventId}") {
         fun createRoute(eventId: String) = "event_participants/${Uri.encode(eventId)}"
     }
     data object Profile : Screen("profile")
     data object MyRegistrations : Screen("my_registrations")
+    data object MyApplications : Screen("my_applications")
+    data object NewApplication : Screen("new_application")
+    data object ApplicationDetail : Screen("application/{applicationId}") {
+        fun createRoute(id: String) = "application/${Uri.encode(id)}"
+    }
     data object SignIn : Screen("sign_in")
     data object Registration : Screen("registration")
 }
@@ -110,11 +122,15 @@ fun AppNavigation(
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
-        composable(Screen.EventDetail.route) {
+        composable(Screen.EventDetail.route) { entry ->
             EventDetailScreen(
                 userId = authViewModel.user?.id,
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                onEditClick = { eventId ->
+                    navController.navigate(Screen.EventEdit.createRoute(eventId)) { launchSingleTop = true }
+                },
+                consumeEditResult = { entry.savedStateHandle.remove<Boolean>(EventEdited) == true },
                 onMyRegistrations = {
                     if (!navController.popBackStack(Screen.MyRegistrations.route, inclusive = false)) {
                         navController.navigate(Screen.MyRegistrations.route)
@@ -134,12 +150,23 @@ fun AppNavigation(
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
+        composable(Screen.EventEdit.route) {
+            EventEditScreen(
+                userId = authViewModel.user?.id,
+                onClose = { changed ->
+                    if (changed) navController.previousBackStackEntry?.savedStateHandle?.set(EventEdited, true)
+                    navController.popBackStack()
+                },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+            )
+        }
         composable(Screen.Profile.route) {
             ProfileScreen(
                 user = authViewModel.user,
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
                 onSignOut = authViewModel::signOut,
+                onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
                 notificationSettings = { PushNotificationSettings(notifications, enabled = !authViewModel.isSigningOut) },
                 onMyRegistrations = {
@@ -154,6 +181,31 @@ fun AppNavigation(
                 onEventClick = { eventId -> navController.navigate(Screen.EventDetail.createRoute(eventId)) },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
+        }
+        composable(Screen.MyApplications.route) {
+            ApplicationsScreen(userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) },
+                onCreate = { navController.navigate(Screen.NewApplication.route) },
+                onApplication = { navController.navigate(Screen.ApplicationDetail.createRoute(it)) })
+        }
+        composable(Screen.NewApplication.route) {
+            ApplicationsScreen(userId = authViewModel.user?.id, mode = "form",
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) },
+                onApplication = { id ->
+                    navController.navigate(Screen.ApplicationDetail.createRoute(id)) {
+                        popUpTo(Screen.NewApplication.route) { inclusive = true }
+                    }
+                })
+        }
+        composable(Screen.ApplicationDetail.route) { entry ->
+            ApplicationsScreen(userId = authViewModel.user?.id, mode = "detail",
+                applicationId = entry.arguments?.getString("applicationId"),
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) },
+                onObject = { id, event -> navController.navigate(
+                    if (event) Screen.EventDetail.createRoute(id) else Screen.ClubDetail.createRoute(id)) })
         }
         composable(Screen.SignIn.route) {
             AuthScreen(
