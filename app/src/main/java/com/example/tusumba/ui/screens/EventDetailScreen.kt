@@ -73,6 +73,7 @@ fun EventDetailScreen(
     onParticipants: (String) -> Unit,
     onEditClick: (String) -> Unit,
     consumeEditResult: () -> Boolean,
+    onTeam: (String) -> Unit = {},
     viewModel: EventDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -103,6 +104,7 @@ fun EventDetailScreen(
         onSignIn = onSignIn,
         onMyRegistrations = onMyRegistrations,
         onParticipants = onParticipants,
+        onTeam = onTeam,
         onEditClick = onEditClick,
         onRetry = viewModel::refresh,
         onRetryRegistration = viewModel::refreshRegistration,
@@ -133,6 +135,7 @@ internal fun EventDetailScreenContent(
     onParticipants: (String) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onEditClick: (String) -> Unit = {},
+    onTeam: (String) -> Unit = {},
 ) {
     CatalogTheme {
         Scaffold(
@@ -225,6 +228,11 @@ internal fun EventDetailScreenContent(
                                     Modifier.semantics { heading() },
                                     style = MaterialTheme.typography.titleMedium,
                                 )
+                                if (event.myRole == TeamRole.owner) {
+                                    OutlinedButton(onClick = { onTeam(event.id.toString()) }) {
+                                        Text(stringResource(R.string.event_team_title))
+                                    }
+                                }
                                 OutlinedButton(onClick = { onParticipants(event.id.toString()) }) {
                                     Text(stringResource(R.string.event_participants_title))
                                 }

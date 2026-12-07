@@ -19,6 +19,8 @@ import com.example.tusumba.ui.registrations.MyRegistrationsScreen
 import com.example.tusumba.ui.screens.CatalogScreen
 import com.example.tusumba.ui.screens.EventDetailScreen
 import com.example.tusumba.ui.screens.ProfileScreen
+import com.example.tusumba.ui.team.EventTeamScreen
+import com.example.tusumba.ui.team.TeamInvitationsScreen
 import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
@@ -44,6 +46,10 @@ data object EventEdit : Screen("event_edit/{eventId}") {
         data object EventParticipants : Screen("event_participants/{eventId}") {
         fun createRoute(eventId: String) = "event_participants/${Uri.encode(eventId)}"
     }
+    data object EventTeam : Screen("event_team/{eventId}") {
+        fun createRoute(eventId: String) = "event_team/${Uri.encode(eventId)}"
+    }
+    data object TeamInvitations : Screen("team_invitations")
     data object Profile : Screen("profile")
     data object MyRegistrations : Screen("my_registrations")
     data object MyApplications : Screen("my_applications")
@@ -136,11 +142,31 @@ fun AppNavigation(
                         navController.navigate(Screen.MyRegistrations.route)
                     }
                 },
+                onTeam = { eventId ->
+                    navController.navigate(Screen.EventTeam.createRoute(eventId)) { launchSingleTop = true }
+                },
                 onParticipants = { eventId ->
                     navController.navigate(Screen.EventParticipants.createRoute(eventId)) {
                         launchSingleTop = true
                     }
                 },
+            )
+        }
+        composable(Screen.EventTeam.route) {
+            EventTeamScreen(
+                user = authViewModel.user,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                onTeamChanged = {
+                    navController.previousBackStackEntry?.savedStateHandle?.set(EventEdited, true)
+                },
+            )
+        }
+        composable(Screen.TeamInvitations.route) {
+            TeamInvitationsScreen(
+                userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
         composable(Screen.EventParticipants.route) {
@@ -166,6 +192,9 @@ fun AppNavigation(
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
                 onSignOut = authViewModel::signOut,
+                onTeamInvitations = {
+                    navController.navigate(Screen.TeamInvitations.route) { launchSingleTop = true }
+                },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
                 notificationSettings = { PushNotificationSettings(notifications, enabled = !authViewModel.isSigningOut) },
