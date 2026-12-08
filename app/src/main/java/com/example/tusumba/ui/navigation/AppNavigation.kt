@@ -25,6 +25,7 @@ import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
 import com.example.tusumba.ui.participants.EventParticipantsScreen
+import com.example.tusumba.ui.friends.FriendsScreen
 
 private const val EventEdited = "eventEdited"
 
@@ -51,6 +52,7 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     }
     data object TeamInvitations : Screen("team_invitations")
     data object Profile : Screen("profile")
+    data object Friends : Screen("friends")
     data object MyRegistrations : Screen("my_registrations")
     data object MyApplications : Screen("my_applications")
     data object NewApplication : Screen("new_application")
@@ -195,12 +197,20 @@ fun AppNavigation(
                 onTeamInvitations = {
                     navController.navigate(Screen.TeamInvitations.route) { launchSingleTop = true }
                 },
+                onFriends = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
                 notificationSettings = { PushNotificationSettings(notifications, enabled = !authViewModel.isSigningOut) },
                 onMyRegistrations = {
                     navController.navigate(Screen.MyRegistrations.route) { launchSingleTop = true }
                 },
+            )
+        }
+        composable(Screen.Friends.route) {
+            FriendsScreen(
+                userId = authViewModel.user?.id,
+                onBackClick = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
         composable(Screen.MyRegistrations.route) {
