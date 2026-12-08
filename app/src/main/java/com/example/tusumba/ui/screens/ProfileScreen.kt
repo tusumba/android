@@ -43,7 +43,7 @@ fun ProfileScreen(
     onMyRegistrations: (() -> Unit)? = null,
     isSigningOut: Boolean = false,
     onMyApplications: (() -> Unit)? = null,
-    notificationSettings: (@Composable () -> Unit)? = null,
+    onNotificationPreferences: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = isSigningOut) {}
     Scaffold(
@@ -110,7 +110,11 @@ fun ProfileScreen(
                 if (onMyApplications != null) {
                     Button(onClick = onMyApplications) { Text("Мои заявки") }
                 }
-                notificationSettings?.invoke()
+                if (onNotificationPreferences != null) {
+                    Button(onClick = onNotificationPreferences, enabled = !isSigningOut) {
+                        Text(stringResource(R.string.notification_preferences_title))
+                    }
+                }
 
                 OutlinedButton(onClick = onSignOut, enabled = !isSigningOut) {
                     Text(

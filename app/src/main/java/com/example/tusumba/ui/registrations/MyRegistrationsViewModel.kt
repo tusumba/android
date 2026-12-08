@@ -1,6 +1,7 @@
 package com.example.tusumba.ui.registrations
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.registrations.RegistrationApiException
@@ -60,7 +61,11 @@ internal sealed interface MyRegistrationsState {
 @HiltViewModel
 class MyRegistrationsViewModel @Inject constructor(
     private val repository: RegistrationsRepository,
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
+    private val targetArgument = savedStateHandle.get<String>("registrationId")
+    private val targetId = targetArgument?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    internal val isTargeted = targetArgument != null
     private val mutableState = MutableStateFlow(MyRegistrationsSession())
     internal val state = mutableState.asStateFlow()
     private val loadedData get() = state.value.content as? MyRegistrationsState.Data
@@ -77,7 +82,13 @@ class MyRegistrationsViewModel @Inject constructor(
         cancelMetadata()
         lastLoadedPage = 1
         show(MyRegistrationsState.Loading)
-        request = viewModelScope.launch { loadPage(1) }
+        request = viewModelScope.launch {
+            when {
+                targetId != null -> loadTarget(targetId)
+                isTargeted -> show(MyRegistrationsState.Empty)
+                else -> loadPage(1)
+            }
+        }
     }
 
     fun setAccount(userId: String?) {
@@ -165,6 +176,35 @@ class MyRegistrationsViewModel @Inject constructor(
                 loadedData?.copy(loadingMore = false, loadMoreFailed = true) ?: MyRegistrationsState.Error
             }
             show(content)
+        }
+    }
+
+    private suspend fun loadTarget(id: UUID) {
+        try {
+            var pageNumber = 1
+            while (true) {
+                val page = repository.getRegistrations(pageNumber)
+                currentCoroutineContext().ensureActive()
+                if (page.page != pageNumber || page.propertySize !in 1..100 || page.total < 0) {
+                    throw IOException("Invalid registrations page")
+                }
+                val registration = page.items.find { it.id == id }
+                if (registration != null) {
+                    val rows = listOf(MyRegistrationRow(registration, null))
+                    show(MyRegistrationsState.Data(rows, nextPage = null))
+                    loadMetadata(rows)
+                    return
+                }
+                if (page.items.isEmpty() || pageNumber.toLong() * page.propertySize >= page.total) {
+                    show(MyRegistrationsState.Empty)
+                    return
+                }
+                pageNumber++
+            }
+        } catch (error: IOException) {
+            currentCoroutineContext().ensureActive()
+            show(if ((error as? RegistrationApiException)?.statusCode == 401) MyRegistrationsState.SignInRequired
+                else MyRegistrationsState.Error)
         }
     }
 

@@ -83,6 +83,7 @@ fun MyRegistrationsScreen(
             onRetry = viewModel::refresh,
             onLoadMore = viewModel::loadMore,
             onCancel = viewModel::cancelRegistration,
+            targeted = viewModel.isTargeted,
         )
     }
 }
@@ -97,6 +98,7 @@ internal fun MyRegistrationsScreenContent(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     onCancel: (UUID) -> Unit,
+    targeted: Boolean = false,
 ) {
     var cancellationCandidate by rememberSaveable { mutableStateOf<String?>(null) }
     val today = todayForRegistrations()
@@ -106,7 +108,12 @@ internal fun MyRegistrationsScreenContent(
             containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.my_registrations_title), Modifier.semantics { heading() }) },
+                    title = {
+                        Text(
+                            stringResource(if (targeted) R.string.notification_registration_title else R.string.my_registrations_title),
+                            Modifier.semantics { heading() },
+                        )
+                    },
                     navigationIcon = { TextButton(onBackClick) { Text(stringResource(R.string.auth_back)) } },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
@@ -119,7 +126,11 @@ internal fun MyRegistrationsScreenContent(
             ) {
                 when (state) {
                     MyRegistrationsState.Loading -> item { RegistrationsLoading() }
-                    MyRegistrationsState.Empty -> item { RegistrationsFeedback(R.string.my_registrations_empty) }
+                    MyRegistrationsState.Empty -> item {
+                        RegistrationsFeedback(
+                            if (targeted) R.string.notification_registration_missing else R.string.my_registrations_empty,
+                        )
+                    }
                     MyRegistrationsState.Error -> item {
                         RegistrationsFeedback(R.string.my_registrations_error, R.string.my_registrations_retry, onRetry)
                     }
