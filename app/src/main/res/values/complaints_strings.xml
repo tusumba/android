@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="complaints_title">Мои жалобы</string>
+    <string name="complaints_report">Пожаловаться</string>
+    <string name="complaints_detail_title">Моя жалоба</string>
+    <string name="complaints_on_event">Жалоба на мероприятие</string>
+    <string name="complaints_on_club">Жалоба на секцию</string>
+    <string name="complaints_reason">Причина жалобы</string>
+    <string name="complaints_reason_fraud">Мошенничество</string>
+    <string name="complaints_reason_misleading">Недостоверная информация</string>
+    <string name="complaints_reason_offensive">Оскорбительное содержание</string>
+    <string name="complaints_reason_prohibited">Запрещённый контент</string>
+    <string name="complaints_reason_spam">Спам или реклама</string>
+    <string name="complaints_reason_other">Другое</string>
+    <string name="complaints_comment">Комментарий (необязательно)</string>
+    <string name="complaints_comment_count">%1$d / 1000</string>
+    <string name="complaints_your_comment">Ваш комментарий</string>
+    <string name="complaints_moderator_comment">Комментарий модератора</string>
+    <string name="complaints_send">Отправить жалобу</string>
+    <string name="complaints_sending">Отправка…</string>
+    <string name="complaints_cancel">Отмена</string>
+    <string name="complaints_sign_in">Войдите, чтобы отправлять жалобы и следить за их рассмотрением.</string>
+    <string name="complaints_empty">У вас пока нет жалоб.</string>
+    <string name="complaints_load_error">Не удалось загрузить жалобы. Попробуйте позже.</string>
+    <string name="complaints_status_error">Не удалось загрузить статус жалобы. Попробуйте позже.</string>
+    <string name="complaints_more">Показать ещё</string>
+    <string name="complaints_refresh">Обновить</string>
+    <string name="complaints_refresh_status">Обновить статус</string>
+    <string name="complaints_status_new">Новая</string>
+    <string name="complaints_status_extra">На дополнительной проверке</string>
+    <string name="complaints_status_true">Жалоба подтверждена</string>
+    <string name="complaints_status_false">Жалоба не подтвердилась</string>
+    <string name="complaints_sent_at">Отправлена: %1$s</string>
+    <string name="complaints_processed_at">Рассмотрена: %1$s</string>
+    <string name="complaints_result">Результат рассмотрения</string>
+    <string name="complaints_result_true">Нарушение подтверждено.</string>
+    <string name="complaints_result_false">Нарушение не подтвердилось.</string>
+    <string name="complaints_open_event">Открыть мероприятие</string>
+    <string name="complaints_open_club">Открыть секцию</string>
+</resources>

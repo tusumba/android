@@ -45,6 +45,7 @@ fun ProfileScreen(
     onMyApplications: (() -> Unit)? = null,
     notificationSettings: (@Composable () -> Unit)? = null,
     onFriends: (() -> Unit)? = null,
+    onMyComplaints: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = isSigningOut) {}
     Scaffold(
@@ -113,6 +114,11 @@ fun ProfileScreen(
                 }
                 if (onFriends != null) {
                     Button(onClick = onFriends, enabled = !isSigningOut) { Text(stringResource(R.string.friends_title)) }
+                }
+                if (onMyComplaints != null) {
+                    Button(onClick = onMyComplaints, enabled = !isSigningOut) {
+                        Text(stringResource(R.string.complaints_title))
+                    }
                 }
                 notificationSettings?.invoke()
 

@@ -354,6 +354,15 @@ class EventDetailScreenTest {
         compose.onNodeWithText("Пойду").assertDoesNotExist()
     }
 
+    @Test
+    fun reportActionFromGuestEventCardCarriesThisEventsIdentity() {
+        var target: Pair<String, String>? = null
+        show(loaded, authenticated = false, onReport = { id, title -> target = id to title })
+
+        compose.onNodeWithText("Пожаловаться").performScrollTo().performClick()
+        assertEquals(event.id.toString() to event.title, target)
+    }
+
     private fun show(
         state: EventDetailContent,
         authenticated: Boolean = true,
@@ -365,6 +374,7 @@ class EventDetailScreenTest {
         onRetry: () -> Unit = {},
         onEdit: (String) -> Unit = {},
         onInviteFriend: (UUID) -> Unit = {},
+        onReport: ((String, String) -> Unit)? = null,
     ) {
         compose.setContent {
             EventDetailScreenContent(
@@ -380,6 +390,7 @@ class EventDetailScreenTest {
                 onInviteFriend,
                 onMap,
                 onEditClick = onEdit,
+                onReport = onReport,
             )
         }
     }
