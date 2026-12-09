@@ -44,6 +44,7 @@ fun ProfileScreen(
     isSigningOut: Boolean = false,
     onMyApplications: (() -> Unit)? = null,
     notificationSettings: (@Composable () -> Unit)? = null,
+    onTeamInvitations: (() -> Unit)? = null,
     onFriends: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = isSigningOut) {}
@@ -105,6 +106,12 @@ fun ProfileScreen(
                 if (onMyRegistrations != null) {
                     Button(onClick = onMyRegistrations) {
                         Text(stringResource(R.string.my_registrations_title))
+                    }
+                }
+
+                if (onTeamInvitations != null) {
+                    Button(onClick = onTeamInvitations, enabled = !isSigningOut) {
+                        Text(stringResource(R.string.team_my_invites))
                     }
                 }
 
