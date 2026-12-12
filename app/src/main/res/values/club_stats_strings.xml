@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="club_stats_open">Статистика</string>
+    <string name="club_stats_title">Статистика секции</string>
+    <string name="club_stats_summary">Сводка по секции</string>
+    <string name="club_stats_events_count">Мероприятий: %1$d</string>
+    <string name="club_stats_participants">Участников: %1$d</string>
+    <string name="club_stats_tickets_sold">Продано билетов: %1$d</string>
+    <string name="club_stats_revenue">Выручка: %1$s ₽</string>
+    <string name="club_stats_empty">У секции пока нет событий.</string>
+    <string name="club_stats_partial">Часть статистики секции временно недоступна.</string>
+    <string name="club_stats_unavailable">Статистика секции временно недоступна.</string>
+    <string name="club_stats_forbidden">У вас нет прав на просмотр статистики секции.</string>
+    <string name="club_stats_error">Не удалось загрузить данные. Попробуйте позже.</string>
+</resources>

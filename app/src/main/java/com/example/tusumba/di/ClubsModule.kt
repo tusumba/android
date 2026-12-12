@@ -5,6 +5,7 @@ import com.example.tusumba.data.clubs.ClubsRepository
 import com.example.tusumba.data.events.api.ClubsApi
 import com.example.tusumba.data.events.api.EventsApi
 import com.example.tusumba.data.events.api.PhotosApi
+import com.example.tusumba.data.events.api.StatsApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,6 +27,10 @@ object ClubsModule {
     @Provides
     @Singleton
     fun providePhotosApi(retrofit: Retrofit): PhotosApi = retrofit.create(PhotosApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideStatsApi(retrofit: Retrofit): StatsApi = retrofit.create(StatsApi::class.java)
 
     @Provides
     @Singleton

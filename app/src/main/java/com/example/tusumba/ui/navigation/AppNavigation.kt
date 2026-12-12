@@ -14,6 +14,7 @@ import com.example.tusumba.ui.auth.AuthViewModel
 import com.example.tusumba.ui.clubs.ClubDetailScreen
 import com.example.tusumba.ui.clubs.ClubsScreen
 import com.example.tusumba.ui.clubs.ClubEditScreen
+import com.example.tusumba.ui.clubs.ClubStatsScreen
 import com.example.tusumba.ui.events.EventEditScreen
 import com.example.tusumba.ui.registrations.MyRegistrationsScreen
 import com.example.tusumba.ui.screens.CatalogScreen
@@ -39,6 +40,9 @@ sealed class Screen(val route: String) {
     }
     data object ClubEdit : Screen("club_edit/{clubId}") {
         fun createRoute(clubId: String) = "club_edit/${Uri.encode(clubId)}"
+    }
+    data object ClubStats : Screen("club_stats/{clubId}") {
+        fun createRoute(clubId: String) = "club_stats/${Uri.encode(clubId)}"
     }
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/${Uri.encode(eventId)}"
@@ -120,6 +124,9 @@ fun AppNavigation(
             ClubDetailScreen(
                 userId = authViewModel.user?.id,
                 onEditClick = { clubId -> navController.navigate(Screen.ClubEdit.createRoute(clubId)) },
+                onStatsClick = { clubId ->
+                    navController.navigate(Screen.ClubStats.createRoute(clubId)) { launchSingleTop = true }
+                },
                 onBackClick = { navController.popBackStack() },
                 onEventClick = { eventId ->
                     navController.navigate(Screen.EventDetail.createRoute(eventId))
@@ -132,6 +139,12 @@ fun AppNavigation(
                 onCancel = { navController.popBackStack() },
                 onSaved = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+            )
+        }
+        composable(Screen.ClubStats.route) {
+            ClubStatsScreen(
+                userId = authViewModel.user?.id,
+                onBackClick = { navController.popBackStack() },
             )
         }
         composable(Screen.EventDetail.route) { entry ->
