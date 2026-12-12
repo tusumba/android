@@ -75,6 +75,7 @@ fun EventDetailScreen(
     consumeEditResult: () -> Boolean,
     onTeam: (String) -> Unit = {},
     viewModel: EventDetailViewModel = hiltViewModel(),
+    onSales: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
@@ -104,6 +105,7 @@ fun EventDetailScreen(
         onSignIn = onSignIn,
         onMyRegistrations = onMyRegistrations,
         onParticipants = onParticipants,
+        onSales = onSales,
         onTeam = onTeam,
         onEditClick = onEditClick,
         onRetry = viewModel::refresh,
@@ -136,6 +138,7 @@ internal fun EventDetailScreenContent(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onEditClick: (String) -> Unit = {},
     onTeam: (String) -> Unit = {},
+    onSales: (String) -> Unit = {},
 ) {
     CatalogTheme {
         Scaffold(
@@ -235,6 +238,11 @@ internal fun EventDetailScreenContent(
                                 }
                                 OutlinedButton(onClick = { onParticipants(event.id.toString()) }) {
                                     Text(stringResource(R.string.event_participants_title))
+                                }
+                                if (!event.isFree) {
+                                    OutlinedButton(onClick = { onSales(event.id.toString()) }) {
+                                        Text(stringResource(R.string.event_sales_title))
+                                    }
                                 }
                             }
                         }
