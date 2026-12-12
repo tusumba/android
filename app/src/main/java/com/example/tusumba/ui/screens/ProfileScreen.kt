@@ -44,6 +44,9 @@ fun ProfileScreen(
     isSigningOut: Boolean = false,
     onMyApplications: (() -> Unit)? = null,
     onNotificationPreferences: (() -> Unit)? = null,
+    notificationSettings: (@Composable () -> Unit)? = null,
+    onTeamInvitations: (() -> Unit)? = null,
+    onFriends: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = isSigningOut) {}
     Scaffold(
@@ -107,6 +110,12 @@ fun ProfileScreen(
                     }
                 }
 
+                if (onTeamInvitations != null) {
+                    Button(onClick = onTeamInvitations, enabled = !isSigningOut) {
+                        Text(stringResource(R.string.team_my_invites))
+                    }
+                }
+
                 if (onMyApplications != null) {
                     Button(onClick = onMyApplications) { Text("Мои заявки") }
                 }
@@ -115,6 +124,10 @@ fun ProfileScreen(
                         Text(stringResource(R.string.notification_preferences_title))
                     }
                 }
+                if (onFriends != null) {
+                    Button(onClick = onFriends, enabled = !isSigningOut) { Text(stringResource(R.string.friends_title)) }
+                }
+                notificationSettings?.invoke()
 
                 OutlinedButton(onClick = onSignOut, enabled = !isSigningOut) {
                     Text(

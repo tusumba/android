@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_title">Друзья</string>
+    <string name="friends_search_tab">Поиск</string>
+    <string name="friends_incoming_tab">Входящие</string>
+    <string name="friends_outgoing_tab">Отправленные</string>
+    <string name="friends_sign_in">Войдите, чтобы искать пользователей и управлять друзьями.</string>
+    <string name="friends_empty">У вас пока нет друзей.</string>
+    <string name="friends_find">Найти друзей</string>
+    <string name="friends_incoming_empty">Входящих запросов пока нет.</string>
+    <string name="friends_outgoing_empty">Вы пока не отправляли запросы в друзья.</string>
+    <string name="friends_search_empty">Пользователь не найден.</string>
+    <string name="friends_search_label">Найти пользователя</string>
+    <string name="friends_search_hint">Введите от 2 до 32 символов ника.</string>
+    <string name="friends_search_clear">Очистить</string>
+    <string name="friends_refresh">Обновить</string>
+    <string name="friends_more">Показать ещё</string>
+    <string name="friends_list_error">Не удалось загрузить список друзей. Попробуйте позже.</string>
+    <string name="friends_search_error">Не удалось найти пользователей. Попробуйте позже.</string>
+    <string name="friends_requests_error">Не удалось загрузить запросы в друзья. Попробуйте позже.</string>
+    <string name="friends_since">Друзья с %1$s</string>
+    <string name="friends_requested_at">Отправлен %1$s</string>
+    <string name="friends_not_friends">Вы пока не друзья</string>
+    <string name="friends_already_friends">Уже в друзьях</string>
+    <string name="friends_request_sent">Запрос отправлен</string>
+    <string name="friends_request_received">Входящий запрос</string>
+    <string name="friends_pending">Ожидает ответа</string>
+    <string name="friends_accepted">Принят</string>
+    <string name="friends_declined">Отклонён</string>
+    <string name="friends_self">Это вы</string>
+    <string name="friends_add">Добавить в друзья</string>
+    <string name="friends_sending">Отправка…</string>
+    <string name="friends_processing">Сохранение…</string>
+    <string name="friends_accept">Принять</string>
+    <string name="friends_decline">Отклонить</string>
+    <string name="friends_dismiss">Понятно</string>
+</resources>
