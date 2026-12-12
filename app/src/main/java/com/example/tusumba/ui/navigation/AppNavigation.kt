@@ -21,6 +21,7 @@ import com.example.tusumba.ui.screens.EventDetailScreen
 import com.example.tusumba.ui.screens.ProfileScreen
 import com.example.tusumba.ui.team.EventTeamScreen
 import com.example.tusumba.ui.team.TeamInvitationsScreen
+import com.example.tusumba.ui.tickets.TicketSettingsScreen
 import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
@@ -49,6 +50,9 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     }
     data object EventTeam : Screen("event_team/{eventId}") {
         fun createRoute(eventId: String) = "event_team/${Uri.encode(eventId)}"
+    }
+    data object TicketSettings : Screen("ticket_settings/{eventId}") {
+        fun createRoute(eventId: String) = "ticket_settings/${Uri.encode(eventId)}"
     }
     data object TeamInvitations : Screen("team_invitations")
     data object Profile : Screen("profile")
@@ -138,6 +142,9 @@ fun AppNavigation(
                 onEditClick = { eventId ->
                     navController.navigate(Screen.EventEdit.createRoute(eventId)) { launchSingleTop = true }
                 },
+                onTicketSettings = { eventId ->
+                    navController.navigate(Screen.TicketSettings.createRoute(eventId)) { launchSingleTop = true }
+                },
                 consumeEditResult = { entry.savedStateHandle.remove<Boolean>(EventEdited) == true },
                 onMyRegistrations = {
                     if (!navController.popBackStack(Screen.MyRegistrations.route, inclusive = false)) {
@@ -162,6 +169,12 @@ fun AppNavigation(
                 onTeamChanged = {
                     navController.previousBackStackEntry?.savedStateHandle?.set(EventEdited, true)
                 },
+            )
+        }
+        composable(Screen.TicketSettings.route) {
+            TicketSettingsScreen(
+                userId = authViewModel.user?.id,
+                onClose = { navController.popBackStack() },
             )
         }
         composable(Screen.TeamInvitations.route) {
