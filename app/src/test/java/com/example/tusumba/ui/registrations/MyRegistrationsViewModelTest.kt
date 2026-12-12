@@ -1,5 +1,6 @@
 package com.example.tusumba.ui.registrations
 
+import androidx.lifecycle.SavedStateHandle
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.events.model.EventStatus
 import com.example.tusumba.data.events.model.Organizer
@@ -165,6 +166,29 @@ class MyRegistrationsViewModelTest {
         runCurrent()
 
         assertEquals(MyRegistrationsState.SignInRequired, viewModel.state.value.content)
+    }
+
+    @Test
+    fun notificationOpensOnlyRequestedRegistrationEvenOnLaterPage() = runTest {
+        val registrations = (1..5).map(::registration)
+        val target = registrations[2]
+        val repository = TestRepository(registrations)
+        val viewModel = MyRegistrationsViewModel(
+            repository, SavedStateHandle(mapOf("registrationId" to target.id.toString())),
+        )
+        viewModel.setAccount("first-account")
+        viewModel.refresh()
+        runCurrent()
+
+        assertEquals(listOf(1, 2), repository.requestedPages)
+        assertEquals(listOf(target), viewModel.rows().map { it.registration })
+        assertEquals(target.eventId, viewModel.rows().single().event?.id)
+        assertNull((viewModel.state.value.content as MyRegistrationsState.Data).nextPage)
+
+        viewModel.cancelRegistration(target.eventId)
+        runCurrent()
+        assertEquals(listOf(target.eventId), repository.cancellations)
+        assertEquals(MyRegistrationsState.Empty, viewModel.state.value.content)
     }
 
     private fun authenticatedViewModel(repository: RegistrationsRepository) = MyRegistrationsViewModel(repository).apply {

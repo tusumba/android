@@ -23,8 +23,10 @@ import com.example.tusumba.ui.team.EventTeamScreen
 import com.example.tusumba.ui.team.TeamInvitationsScreen
 import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
+import com.example.tusumba.ui.notifications.NotificationPreferencesScreen
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
 import com.example.tusumba.ui.participants.EventParticipantsScreen
+import com.example.tusumba.ui.tickets.NotificationTicketScreen
 import com.example.tusumba.ui.friends.FriendsScreen
 
 private const val EventEdited = "eventEdited"
@@ -52,8 +54,15 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     }
     data object TeamInvitations : Screen("team_invitations")
     data object Profile : Screen("profile")
+    data object NotificationPreferences : Screen("notification_preferences")
     data object Friends : Screen("friends")
     data object MyRegistrations : Screen("my_registrations")
+    data object RegistrationDetail : Screen("my_registration/{registrationId}") {
+        fun createRoute(id: String) = "my_registration/${Uri.encode(id)}"
+    }
+    data object TicketDetail : Screen("ticket/{ticketId}") {
+        fun createRoute(id: String) = "ticket/${Uri.encode(id)}"
+    }
     data object MyApplications : Screen("my_applications")
     data object NewApplication : Screen("new_application")
     data object ApplicationDetail : Screen("application/{applicationId}") {
@@ -72,14 +81,9 @@ fun AppNavigation(
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val notifications = rememberPushNotificationActions(authViewModel.user?.id)
-    LaunchedEffect(notificationDestination) {
-        when (val destination = notificationDestination) {
-            is PushDestination.Event -> navController.navigate(Screen.EventDetail.createRoute(destination.id.toString())) {
-                launchSingleTop = true
-            }
-            PushDestination.Registrations -> navController.navigate(Screen.MyRegistrations.route) { launchSingleTop = true }
-            null -> return@LaunchedEffect
-        }
+    LaunchedEffect(navController, notificationDestination) {
+        val destination = notificationDestination ?: return@LaunchedEffect
+        navController.openPushDestination(destination)
         onNotificationHandled()
     }
     LaunchedEffect(navController, authViewModel) {
@@ -200,11 +204,31 @@ fun AppNavigation(
                 onFriends = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
-                notificationSettings = { PushNotificationSettings(notifications, enabled = !authViewModel.isSigningOut) },
+                onNotificationPreferences = {
+                    navController.navigate(Screen.NotificationPreferences.route) { launchSingleTop = true }
+                },
                 onMyRegistrations = {
                     navController.navigate(Screen.MyRegistrations.route) { launchSingleTop = true }
                 },
             )
+        }
+        composable(Screen.NotificationPreferences.route) {
+            NotificationPreferencesScreen(
+                userId = authViewModel.user?.id,
+                onBackClick = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                deviceSettings = { PushNotificationSettings(notifications, enabled = !authViewModel.isSigningOut) },
+            )
+        }
+        listOf(Screen.MyRegistrations, Screen.RegistrationDetail).forEach { screen ->
+            composable(screen.route) {
+                MyRegistrationsScreen(
+                    userId = authViewModel.user?.id,
+                    onBackClick = { navController.popBackStack() },
+                    onEventClick = { eventId -> navController.navigate(Screen.EventDetail.createRoute(eventId)) },
+                    onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                )
+            }
         }
         composable(Screen.Friends.route) {
             FriendsScreen(
@@ -213,8 +237,8 @@ fun AppNavigation(
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
-        composable(Screen.MyRegistrations.route) {
-            MyRegistrationsScreen(
+        composable(Screen.TicketDetail.route) {
+            NotificationTicketScreen(
                 userId = authViewModel.user?.id,
                 onBackClick = { navController.popBackStack() },
                 onEventClick = { eventId -> navController.navigate(Screen.EventDetail.createRoute(eventId)) },

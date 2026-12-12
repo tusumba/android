@@ -1,0 +1,7 @@
+<resources>
+    <string name="notification_ticket_sign_in">Войдите, чтобы открыть билет.</string>
+    <string name="notification_ticket_not_found">Билет не найден.</string>
+    <string name="notification_ticket_load_error">Не удалось загрузить билет. Попробуйте позже.</string>
+    <string name="notification_ticket_code">Код билета</string>
+    <string name="notification_ticket_open_event">Открыть мероприятие</string>
+</resources>
