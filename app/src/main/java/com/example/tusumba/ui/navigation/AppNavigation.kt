@@ -230,8 +230,6 @@ fun AppNavigation(
                 )
             }
         }
-        composable(Screen.TicketDetail.route) {
-            NotificationTicketScreen(
         composable(Screen.Friends.route) {
             FriendsScreen(
                 userId = authViewModel.user?.id,
@@ -239,8 +237,8 @@ fun AppNavigation(
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
-        composable(Screen.MyRegistrations.route) {
-            MyRegistrationsScreen(
+        composable(Screen.TicketDetail.route) {
+            NotificationTicketScreen(
                 userId = authViewModel.user?.id,
                 onBackClick = { navController.popBackStack() },
                 onEventClick = { eventId -> navController.navigate(Screen.EventDetail.createRoute(eventId)) },
