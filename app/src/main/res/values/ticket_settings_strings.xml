@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_settings_title">Настройка продажи билетов</string>
+    <string name="ticket_settings_price">Цена билета, ₽</string>
+    <string name="ticket_settings_quantity">Количество билетов</string>
+    <string name="ticket_settings_available">Доступно: %1$d</string>
+    <string name="ticket_settings_allocated">Продано или зарезервировано: %1$d</string>
+    <string name="ticket_settings_save">Сохранить</string>
+    <string name="ticket_settings_saving">Сохраняем…</string>
+    <string name="ticket_settings_cancel">Отмена</string>
+    <string name="ticket_settings_sign_in">Войдите, чтобы настроить продажу билетов.</string>
+    <string name="ticket_settings_free_event">Для бесплатного мероприятия настройка продажи не требуется.</string>
+    <string name="ticket_settings_has_registrations">На мероприятие уже есть бесплатные записи.</string>
+    <string name="ticket_settings_forbidden">У вас нет прав на настройку билетов.</string>
+    <string name="ticket_settings_load_error">Не удалось загрузить настройки билетов. Попробуйте позже.</string>
+    <string name="ticket_settings_save_error">Не удалось сохранить настройки билетов. Попробуйте позже.</string>
+    <string name="ticket_settings_invalid_price">Цена билета должна быть не меньше 0.</string>
+    <string name="ticket_settings_price_format">Укажите цену от 0 до 21 474 836,47 ₽, до двух знаков после запятой.</string>
+    <string name="ticket_settings_invalid_quantity">Количество билетов должно быть больше 0.</string>
+    <string name="ticket_settings_below_sold">Нельзя уменьшить количество билетов ниже уже проданного.</string>
+</resources>
