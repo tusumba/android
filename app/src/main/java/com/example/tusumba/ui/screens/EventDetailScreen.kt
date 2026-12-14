@@ -74,6 +74,7 @@ fun EventDetailScreen(
     onEditClick: (String) -> Unit,
     consumeEditResult: () -> Boolean,
     onTeam: (String) -> Unit = {},
+    onBuyTickets: (String) -> Unit = {},
     viewModel: EventDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -105,6 +106,7 @@ fun EventDetailScreen(
         onMyRegistrations = onMyRegistrations,
         onParticipants = onParticipants,
         onTeam = onTeam,
+        onBuyTickets = onBuyTickets,
         onEditClick = onEditClick,
         onRetry = viewModel::refresh,
         onRetryRegistration = viewModel::refreshRegistration,
@@ -136,6 +138,7 @@ internal fun EventDetailScreenContent(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onEditClick: (String) -> Unit = {},
     onTeam: (String) -> Unit = {},
+    onBuyTickets: (String) -> Unit = {},
 ) {
     CatalogTheme {
         Scaffold(
@@ -268,6 +271,7 @@ internal fun EventDetailScreenContent(
                             onVisibilityChange,
                             onRetryRegistration,
                             onSignIn,
+                            onBuyTickets,
                         )
                         EventFriendsPanel(state, isAuthenticated, onSignIn, onInviteFriend)
                         if (isAuthenticated) {
@@ -290,6 +294,7 @@ private fun EventRegistrationControls(
     onVisibilityChange: (Visibility) -> Unit,
     onRetryRegistration: () -> Unit,
     onSignIn: () -> Unit,
+    onBuyTickets: (String) -> Unit,
 ) {
     OutlinedCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -300,10 +305,9 @@ private fun EventRegistrationControls(
             )
             when {
                 !state.event.isFree || state.saveError == EventRegistrationError.Paid -> {
-                    Button(onClick = {}, enabled = false) {
+                    Button(onClick = { onBuyTickets(state.event.id.toString()) }) {
                         Text(stringResource(R.string.event_buy_ticket))
                     }
-                    Text(stringResource(R.string.event_purchase_unavailable))
                 }
                 state.saveError == EventRegistrationError.Unavailable ->
                     Text(stringResource(R.string.event_detail_unavailable))

@@ -197,18 +197,15 @@ class EventDetailScreenTest {
     }
 
     @Test
-    fun paidEventShowsPriceAndUnavailabilityOfTicketPurchase() {
+    fun paidEventOpensPurchaseForTheSelectedEvent() {
+        var openedEvent: String? = null
         show(
-            loaded.copy(
-                event = event.copy(isFree = false, price = Money(125050, Money.Currency.RUB))
-            )
+            loaded.copy(event = event.copy(isFree = false, price = Money(125050, Money.Currency.RUB))),
+            onBuyTickets = { openedEvent = it },
         )
         compose.onNodeWithText("1250,50 ₽").assertIsDisplayed()
-        compose.onNodeWithText("Купить билет").performScrollTo().assertIsNotEnabled()
-        compose
-            .onNodeWithText("Покупка билетов пока недоступна.")
-            .performScrollTo()
-            .assertIsDisplayed()
+        compose.onNodeWithText("Купить билет").performScrollTo().performClick()
+        assertEquals(event.id.toString(), openedEvent)
         compose.onNodeWithText("Пойду").assertDoesNotExist()
     }
 
@@ -394,6 +391,7 @@ class EventDetailScreenTest {
         onRetry: () -> Unit = {},
         onEdit: (String) -> Unit = {},
         onInviteFriend: (UUID) -> Unit = {},
+        onBuyTickets: (String) -> Unit = {},
     ) {
         compose.setContent {
             EventDetailScreenContent(
@@ -409,6 +407,7 @@ class EventDetailScreenTest {
                 onInviteFriend,
                 onMap,
                 onEditClick = onEdit,
+                onBuyTickets = onBuyTickets,
             )
         }
     }

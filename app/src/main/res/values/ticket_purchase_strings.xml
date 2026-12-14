@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_purchase_title">Покупка билетов</string>
+    <string name="ticket_purchase_sign_in">Войдите, чтобы купить билет.</string>
+    <string name="ticket_purchase_load_error">Не удалось загрузить информацию о продаже. Попробуйте ещё раз.</string>
+    <string name="ticket_purchase_create_error">Не удалось создать билет. Обратитесь в поддержку.</string>
+    <string name="ticket_purchase_status_error">Не удалось проверить статус оплаты. Попробуйте ещё раз.</string>
+    <string name="ticket_purchase_not_found">Покупка недоступна.</string>
+    <string name="ticket_purchase_sold_out">Недостаточно доступных билетов.</string>
+    <string name="ticket_purchase_closed">Продажа билетов закрыта.</string>
+    <string name="ticket_purchase_quantity">Количество билетов</string>
+    <string name="ticket_purchase_available">Доступно билетов: %1$d</string>
+    <string name="ticket_purchase_reserved_quantity">Билетов в заказе: %1$d</string>
+    <string name="ticket_purchase_total">Сумма: %1$s</string>
+    <string name="ticket_purchase_reserve">Зарезервировать</string>
+    <string name="ticket_purchase_retry_reservation">Повторить резервирование</string>
+    <string name="ticket_purchase_refresh">Обновить</string>
+    <string name="ticket_purchase_open_payment">Перейти к оплате</string>
+    <string name="ticket_purchase_pending">Ожидаем оплату или её подтверждение.</string>
+    <string name="ticket_purchase_paid">Оплата прошла. Билеты выданы.</string>
+    <string name="ticket_purchase_expired">Покупка отменена. Билет не создан.</string>
+    <string name="ticket_purchase_failed">Оплата не прошла. Попробуйте ещё раз.</string>
+    <string name="ticket_purchase_new">Начать новую покупку</string>
+    <string name="ticket_purchase_expires">Резерв до %1$s</string>
+    <string name="ticket_purchase_browser_error">Не удалось открыть страницу оплаты.</string>
+</resources>

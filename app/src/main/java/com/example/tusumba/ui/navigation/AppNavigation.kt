@@ -15,6 +15,7 @@ import com.example.tusumba.ui.clubs.ClubDetailScreen
 import com.example.tusumba.ui.clubs.ClubsScreen
 import com.example.tusumba.ui.clubs.ClubEditScreen
 import com.example.tusumba.ui.events.EventEditScreen
+import com.example.tusumba.ui.purchases.PurchaseScreen
 import com.example.tusumba.ui.registrations.MyRegistrationsScreen
 import com.example.tusumba.ui.screens.CatalogScreen
 import com.example.tusumba.ui.screens.EventDetailScreen
@@ -42,6 +43,9 @@ sealed class Screen(val route: String) {
     }
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/${Uri.encode(eventId)}"
+    }
+    data object TicketPurchase : Screen("ticket_purchase/{eventId}") {
+        fun createRoute(eventId: String) = "ticket_purchase/${Uri.encode(eventId)}"
     }
 data object EventEdit : Screen("event_edit/{eventId}") {
         fun createRoute(eventId: String) = "event_edit/${Uri.encode(eventId)}"
@@ -151,11 +155,21 @@ fun AppNavigation(
                 onTeam = { eventId ->
                     navController.navigate(Screen.EventTeam.createRoute(eventId)) { launchSingleTop = true }
                 },
+                onBuyTickets = { eventId ->
+                    navController.navigate(Screen.TicketPurchase.createRoute(eventId)) { launchSingleTop = true }
+                },
                 onParticipants = { eventId ->
                     navController.navigate(Screen.EventParticipants.createRoute(eventId)) {
                         launchSingleTop = true
                     }
                 },
+            )
+        }
+        composable(Screen.TicketPurchase.route) {
+            PurchaseScreen(
+                userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }
         composable(Screen.EventTeam.route) {
