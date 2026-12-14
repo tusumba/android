@@ -47,6 +47,7 @@ fun ProfileScreen(
     notificationSettings: (@Composable () -> Unit)? = null,
     onTeamInvitations: (() -> Unit)? = null,
     onFriends: (() -> Unit)? = null,
+    onMyTickets: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = isSigningOut) {}
     Scaffold(
@@ -107,6 +108,12 @@ fun ProfileScreen(
                 if (onMyRegistrations != null) {
                     Button(onClick = onMyRegistrations) {
                         Text(stringResource(R.string.my_registrations_title))
+                    }
+                }
+
+                if (onMyTickets != null) {
+                    Button(onClick = onMyTickets, enabled = !isSigningOut) {
+                        Text(stringResource(R.string.my_tickets_title))
                     }
                 }
 
