@@ -79,6 +79,7 @@ fun NotificationTicketScreen(
                     )
                     is NotificationTicketContent.Data -> {
                         Text(stringResource(R.string.notification_ticket_code), style = MaterialTheme.typography.titleMedium)
+                        TicketQrCode(content.ticket.code)
                         SelectionContainer { Text(content.ticket.code) }
                         Button(onClick = { onEventClick(content.ticket.eventId.toString()) }) {
                             Text(stringResource(R.string.notification_ticket_open_event))
