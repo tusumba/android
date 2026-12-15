@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +47,7 @@ fun ClubDetailScreen(
     viewModel: ClubDetailViewModel = hiltViewModel(),
     userId: String? = null,
     onEditClick: ((String) -> Unit)? = null,
+    onStatsClick: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(userId) {
@@ -62,6 +64,7 @@ fun ClubDetailScreen(
         onEditClick = if (userId == null || onEditClick == null) null else {
             { (state as? ClubDetailContent.Loaded)?.club?.id?.let { onEditClick(it.toString()) } }
         },
+        onStatsClick = onStatsClick?.takeIf { userId != null },
     )
 }
 
@@ -75,6 +78,7 @@ internal fun ClubDetailScreenContent(
     onRetryEvents: () -> Unit,
     onLoadMoreEvents: () -> Unit,
     onEditClick: (() -> Unit)? = null,
+    onStatsClick: ((String) -> Unit)? = null,
 ) {
     CatalogTheme {
         Scaffold(
@@ -119,6 +123,13 @@ internal fun ClubDetailScreenContent(
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                             )
+                        }
+                        if (club.isAdmin && onStatsClick != null) {
+                            item(key = "stats") {
+                                OutlinedButton(onClick = { onStatsClick(club.id.toString()) }) {
+                                    Text(stringResource(R.string.club_stats_open))
+                                }
+                            }
                         }
                         item(key = "description") {
                             ClubInformation(stringResource(R.string.club_about), club.description)
