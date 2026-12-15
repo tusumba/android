@@ -26,6 +26,7 @@ import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.NotificationPreferencesScreen
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
 import com.example.tusumba.ui.participants.EventParticipantsScreen
+import com.example.tusumba.ui.sales.EventSalesScreen
 import com.example.tusumba.ui.tickets.NotificationTicketScreen
 import com.example.tusumba.ui.friends.FriendsScreen
 
@@ -51,6 +52,9 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     }
     data object EventTeam : Screen("event_team/{eventId}") {
         fun createRoute(eventId: String) = "event_team/${Uri.encode(eventId)}"
+    }
+    data object EventSales : Screen("event_sales/{eventId}") {
+        fun createRoute(eventId: String) = "event_sales/${Uri.encode(eventId)}"
     }
     data object TeamInvitations : Screen("team_invitations")
     data object Profile : Screen("profile")
@@ -156,6 +160,9 @@ fun AppNavigation(
                         launchSingleTop = true
                     }
                 },
+                onSales = { eventId ->
+                    navController.navigate(Screen.EventSales.createRoute(eventId)) { launchSingleTop = true }
+                },
             )
         }
         composable(Screen.EventTeam.route) {
@@ -179,6 +186,13 @@ fun AppNavigation(
             EventParticipantsScreen(
                 userId = authViewModel.user?.id,
                 onBackClick = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+            )
+        }
+        composable(Screen.EventSales.route) {
+            EventSalesScreen(
+                userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
         }

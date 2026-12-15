@@ -257,6 +257,36 @@ paths:
           $ref: '#/components/responses/EventNotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /v1/events/{id}/stats/sales:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [sales]
+      x-draft: true
+      operationId: getEventSalesStatistics
+      summary: Статистика продаж мероприятия (черновик)
+      description: |
+        Доступно владельцу и администратору платного мероприятия.
+        Учитываются только оплаченные билеты. Если продаж ещё не было, оба показателя равны нулю.
+      responses:
+        '200':
+          description: Статистика продаж
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSalesStatistics'
+              example:
+                event_id: 1867b066-8f96-437d-a31f-952e3ef61b45
+                tickets_sold: 2
+                revenue: {amount: 100000, currency: RUB}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Нет доступа к статистике мероприятия.
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '503':
+          description: Статистика временно недоступна.
   /v1/events/{id}/ticket-settings:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -661,6 +691,18 @@ components:
         currency:
           type: string
           enum: [RUB]
+    EventSalesStatistics:
+      type: object
+      required: [event_id, tickets_sold, revenue]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        tickets_sold:
+          type: integer
+          minimum: 0
+        revenue:
+          $ref: '#/components/schemas/Money'
     Ticket:
       type: object
       description: Купленный билет
