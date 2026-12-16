@@ -48,6 +48,7 @@ fun ClubDetailScreen(
     userId: String? = null,
     onEditClick: ((String) -> Unit)? = null,
     onStatsClick: ((String) -> Unit)? = null,
+    onReport: ((String, String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(userId) {
@@ -61,6 +62,7 @@ fun ClubDetailScreen(
         onRetry = viewModel::refresh,
         onRetryEvents = viewModel::retryEvents,
         onLoadMoreEvents = viewModel::loadMoreEvents,
+        onReport = onReport,
         onEditClick = if (userId == null || onEditClick == null) null else {
             { (state as? ClubDetailContent.Loaded)?.club?.id?.let { onEditClick(it.toString()) } }
         },
@@ -79,6 +81,7 @@ internal fun ClubDetailScreenContent(
     onLoadMoreEvents: () -> Unit,
     onEditClick: (() -> Unit)? = null,
     onStatsClick: ((String) -> Unit)? = null,
+    onReport: ((String, String) -> Unit)? = null,
 ) {
     CatalogTheme {
         Scaffold(
@@ -133,6 +136,11 @@ internal fun ClubDetailScreenContent(
                         }
                         item(key = "description") {
                             ClubInformation(stringResource(R.string.club_about), club.description)
+                        }
+                        if (onReport != null) item(key = "report") {
+                            TextButton(onClick = { onReport(club.id.toString(), club.name) }) {
+                                Text(stringResource(R.string.complaints_report))
+                            }
                         }
                         item(key = "schedule") {
                             ClubInformation(stringResource(R.string.club_schedule), club.schedule)

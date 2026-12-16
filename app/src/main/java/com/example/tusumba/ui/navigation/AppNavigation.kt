@@ -30,6 +30,9 @@ import com.example.tusumba.ui.participants.EventParticipantsScreen
 import com.example.tusumba.ui.sales.EventSalesScreen
 import com.example.tusumba.ui.tickets.NotificationTicketScreen
 import com.example.tusumba.ui.friends.FriendsScreen
+import com.example.tusumba.data.moderation.model.ComplaintTargetType
+import com.example.tusumba.ui.complaints.ComplaintsScreen
+import java.util.UUID
 
 private const val EventEdited = "eventEdited"
 
@@ -73,6 +76,14 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     }
     data object MyApplications : Screen("my_applications")
     data object NewApplication : Screen("new_application")
+    data object MyComplaints : Screen("my_complaints")
+    data object NewComplaint : Screen("new_complaint/{targetType}/{targetId}?targetTitle={targetTitle}") {
+        fun createRoute(type: ComplaintTargetType, id: String, title: String): String =
+            "new_complaint/${type.value}/${Uri.encode(id)}?targetTitle=${Uri.encode(title)}"
+    }
+    data object ComplaintDetail : Screen("complaint/{complaintId}") {
+        fun createRoute(id: UUID) = "complaint/$id"
+    }
     data object ApplicationDetail : Screen("application/{applicationId}") {
         fun createRoute(id: String) = "application/${Uri.encode(id)}"
     }
@@ -128,6 +139,9 @@ fun AppNavigation(
             ClubDetailScreen(
                 userId = authViewModel.user?.id,
                 onEditClick = { clubId -> navController.navigate(Screen.ClubEdit.createRoute(clubId)) },
+                onReport = { id, title ->
+                    navController.navigate(Screen.NewComplaint.createRoute(ComplaintTargetType.club, id, title))
+                },
                 onStatsClick = { clubId ->
                     navController.navigate(Screen.ClubStats.createRoute(clubId)) { launchSingleTop = true }
                 },
@@ -160,6 +174,9 @@ fun AppNavigation(
                     navController.navigate(Screen.EventEdit.createRoute(eventId)) { launchSingleTop = true }
                 },
                 consumeEditResult = { entry.savedStateHandle.remove<Boolean>(EventEdited) == true },
+                onReport = { id, title ->
+                    navController.navigate(Screen.NewComplaint.createRoute(ComplaintTargetType.event, id, title))
+                },
                 onMyRegistrations = {
                     if (!navController.popBackStack(Screen.MyRegistrations.route, inclusive = false)) {
                         navController.navigate(Screen.MyRegistrations.route)
@@ -229,6 +246,7 @@ fun AppNavigation(
                     navController.navigate(Screen.TeamInvitations.route) { launchSingleTop = true }
                 },
                 onFriends = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
+                onMyComplaints = { navController.navigate(Screen.MyComplaints.route) { launchSingleTop = true } },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
                 onNotificationPreferences = {
@@ -271,6 +289,34 @@ fun AppNavigation(
                 onEventClick = { eventId -> navController.navigate(Screen.EventDetail.createRoute(eventId)) },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
+        }
+        listOf(Screen.MyComplaints, Screen.NewComplaint, Screen.ComplaintDetail).forEach { screen ->
+            composable(screen.route) {
+                ComplaintsScreen(
+                    userId = authViewModel.user?.id,
+                    onBack = { navController.popBackStack() },
+                    onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                    onComplaint = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) },
+                    onSubmitted = { id ->
+                        navController.navigate(Screen.MyComplaints.route) {
+                            popUpTo(Screen.NewComplaint.route) { inclusive = true }
+                        }
+                        navController.navigate(Screen.ComplaintDetail.createRoute(id))
+                    },
+                    onMyComplaints = {
+                        navController.navigate(Screen.MyComplaints.route) {
+                            popUpTo(Screen.NewComplaint.route) { inclusive = true }
+                        }
+                    },
+                    onOpenTarget = { type, id ->
+                        val route = when (type) {
+                            ComplaintTargetType.event -> Screen.EventDetail.createRoute(id.toString())
+                            ComplaintTargetType.club -> Screen.ClubDetail.createRoute(id.toString())
+                        }
+                        navController.navigate(route)
+                    },
+                )
+            }
         }
         composable(Screen.MyApplications.route) {
             ApplicationsScreen(userId = authViewModel.user?.id,
