@@ -30,7 +30,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) notificationDestination = PushDestination.from(intent)
+        notificationDestination = if (savedInstanceState == null) PushDestination.from(intent)
+            else PushDestination.from(savedInstanceState.getBundle(PendingNotification))
         enableEdgeToEdge()
         setContent {
             TusumbaTheme {
@@ -40,7 +41,9 @@ class MainActivity : ComponentActivity() {
                     Screen.SignIn.route, Screen.Registration.route -> authColorScheme().background
                     Screen.Clubs.route, Screen.ClubDetail.route,
                     Screen.ClubEdit.route,
-                    Screen.EventDetail.route, Screen.MyRegistrations.route -> catalogColorScheme().surface
+                    Screen.EventDetail.route, Screen.MyRegistrations.route,
+                    Screen.RegistrationDetail.route, Screen.TicketDetail.route,
+                    Screen.NotificationPreferences.route -> catalogColorScheme().surface
                     else -> MaterialTheme.colorScheme.background
                 }
                 Scaffold(
@@ -61,6 +64,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        notificationDestination = PushDestination.from(intent)
+        PushDestination.from(intent)?.let { notificationDestination = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        notificationDestination?.let { outState.putBundle(PendingNotification, it.toExtras()) }
+        super.onSaveInstanceState(outState)
+    }
+
+    private companion object {
+        const val PendingNotification = "pending_notification"
     }
 }

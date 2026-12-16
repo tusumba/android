@@ -74,9 +74,72 @@ class EventDetailScreenTest {
     }
 
     @Test
+    fun onlyOwnerCanOpenTeamManagement() {
+        var opened: String? = null
+        val detail = mutableStateOf(loaded.copy(event = event.copy(myRole = TeamRole.owner)))
+        compose.setContent {
+            EventDetailScreenContent(
+                state = detail.value,
+                isAuthenticated = true,
+                onBackClick = {},
+                onSignIn = {},
+                onMyRegistrations = {},
+                onRetry = {},
+                onRetryRegistration = {},
+                onSave = {},
+                onVisibilityChange = {},
+                onInviteFriend = {},
+                onOpenMap = {},
+                onTeam = { opened = it },
+            )
+        }
+        compose.onNodeWithText("Команда мероприятия").performScrollTo().performClick()
+        assertEquals(event.id.toString(), opened)
+
+        for (role in listOf(TeamRole.admin, TeamRole.editor, TeamRole.scanner, null)) {
+            compose.runOnIdle { detail.value = loaded.copy(event = event.copy(myRole = role)) }
+            compose.onNodeWithText("Команда мероприятия").assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun scannerCannotOpenTheForm() {
         show(loaded.copy(event = event.copy(myRole = TeamRole.scanner)))
         compose.onNodeWithText("Редактировать").assertDoesNotExist()
+    }
+
+    @Test
+    fun salesOpenForTheSelectedPaidEventOnlyForItsManagers() {
+        var opened: String? = null
+        val paid = event.copy(isFree = false, myRole = TeamRole.owner)
+        val detail = mutableStateOf(loaded.copy(event = paid))
+        compose.setContent {
+            EventDetailScreenContent(
+                state = detail.value,
+                isAuthenticated = true,
+                onBackClick = {},
+                onSignIn = {},
+                onMyRegistrations = {},
+                onRetry = {},
+                onRetryRegistration = {},
+                onSave = {},
+                onVisibilityChange = {},
+                onInviteFriend = {},
+                onOpenMap = {},
+                onSales = { opened = it },
+            )
+        }
+        val sales = compose.onNodeWithText("Статистика продаж")
+        sales.performScrollTo().performClick()
+        assertEquals(event.id.toString(), opened)
+
+        compose.runOnIdle { detail.value = loaded.copy(event = paid.copy(myRole = TeamRole.admin)) }
+        sales.performScrollTo().assertIsDisplayed()
+
+        for (ineligibleEvent in listOf(paid.copy(isFree = true), paid.copy(myRole = null))) {
+            compose.runOnIdle { detail.value = loaded.copy(event = ineligibleEvent) }
+            sales.assertDoesNotExist()
+        }
     }
 
     @Test

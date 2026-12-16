@@ -33,9 +33,7 @@ class PushNotificationPublisher @Inject constructor(
         val id = message.messageId?.hashCode() ?: nextId.incrementAndGet()
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        for (key in listOf("event_id", "registration_id", "ticket_id")) {
-            message.data[key]?.let { intent.putExtra(key, it) }
-        }
+        PushDestination.from(message.data)?.let { intent.putExtras(it.toExtras()) }
         val pendingIntent = PendingIntent.getActivity(
             context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

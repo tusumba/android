@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_sales_title">Статистика продаж</string>
+    <string name="event_sales_tickets_sold">Продано билетов: %1$d</string>
+    <string name="event_sales_revenue">Сумма продаж: %1$s ₽</string>
+    <string name="event_sales_empty">Продаж пока нет.</string>
+    <string name="event_sales_unavailable">Статистика временно недоступна.</string>
+    <string name="event_sales_error">Не удалось загрузить данные. Попробуйте позже.</string>
+    <string name="event_sales_sign_in">Войдите, чтобы открыть статистику продаж.</string>
+    <string name="event_sales_forbidden">У вас нет доступа к статистике продаж.</string>
+</resources>
