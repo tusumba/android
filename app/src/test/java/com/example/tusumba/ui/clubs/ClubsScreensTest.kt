@@ -149,6 +149,27 @@ class ClubsScreensTest {
         assertEquals(0, pageRetries)
     }
 
+    @Test
+    fun reportActionFromClubCardCarriesThisClubsIdentity() {
+        var target: Pair<String, String>? = null
+        val club = ClubDetail(
+            id = clubId, name = "Настольные игры", description = "Играем по пятницам",
+            currentVersionId = UUID.fromString("43c8b5c2-5daf-42d1-b576-7c2a6e18eedc"),
+            versionNo = 1, isAdmin = false,
+        )
+        compose.setContent {
+            ClubDetailScreenContent(
+                state = ClubDetailContent.Loaded(club, ClubEventsContent.Empty),
+                onBackClick = {}, onEventClick = {}, onRetry = {}, onRetryEvents = {}, onLoadMoreEvents = {},
+                onReport = { id, title -> target = id to title },
+            )
+        }
+
+        compose.onNodeWithTag("club_detail").performScrollToNode(hasText("Пожаловаться"))
+        compose.onNodeWithText("Пожаловаться").performClick()
+        assertEquals(club.id.toString() to club.name, target)
+    }
+
     private fun showCatalog(
         state: ClubsUiState,
         onQuery: (String) -> Unit = {},

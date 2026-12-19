@@ -76,6 +76,7 @@ fun EventDetailScreen(
     onTeam: (String) -> Unit = {},
     viewModel: EventDetailViewModel = hiltViewModel(),
     onSales: (String) -> Unit = {},
+    onReport: ((String, String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
@@ -117,6 +118,7 @@ fun EventDetailScreen(
             if (!openEventMap(context, address)) scope.launch { snackbar.showSnackbar(mapsError) }
         },
         snackbar = snackbar,
+        onReport = onReport,
     )
 }
 
@@ -139,6 +141,7 @@ internal fun EventDetailScreenContent(
     onEditClick: (String) -> Unit = {},
     onTeam: (String) -> Unit = {},
     onSales: (String) -> Unit = {},
+    onReport: ((String, String) -> Unit)? = null,
 ) {
     CatalogTheme {
         Scaffold(
@@ -221,6 +224,11 @@ internal fun EventDetailScreenContent(
                         }
                         HorizontalDivider()
                         Text(event.description, style = MaterialTheme.typography.bodyLarge)
+                        if (onReport != null) {
+                            TextButton(onClick = { onReport(event.id.toString(), event.title) }) {
+                                Text(stringResource(R.string.complaints_report))
+                            }
+                        }
                         if (
                             isAuthenticated &&
                                 (event.myRole == TeamRole.owner || event.myRole == TeamRole.admin)
