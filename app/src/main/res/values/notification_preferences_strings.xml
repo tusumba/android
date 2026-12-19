@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_preferences_title">Настройки уведомлений</string>
+    <string name="notification_preferences_push">Push-уведомления</string>
+    <string name="notification_preferences_email">Уведомления по email</string>
+    <string name="notification_preferences_save">Сохранить</string>
+    <string name="notification_preferences_saving">Сохранение…</string>
+    <string name="notification_preferences_saved">Настройки сохранены.</string>
+    <string name="notification_preferences_sign_in">Войдите, чтобы настроить уведомления.</string>
+    <string name="notification_preferences_load_error">Не удалось загрузить настройки уведомлений. Попробуйте позже.</string>
+</resources>

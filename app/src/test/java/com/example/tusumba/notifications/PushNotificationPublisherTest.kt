@@ -70,8 +70,29 @@ class PushNotificationPublisherTest {
     @Test
     fun malformedDestinationsFallBackToOpeningTheApp() {
         assertEquals(PushDestination.Event(java.util.UUID.fromString(eventId)), PushDestination.from(mapOf("event_id" to eventId)))
-        assertEquals(PushDestination.Registrations, PushDestination.from(mapOf("registration_id" to eventId)))
+        assertEquals(PushDestination.Registration(java.util.UUID.fromString(eventId)), PushDestination.from(mapOf("registration_id" to eventId)))
         assertEquals(null, PushDestination.from(mapOf("event_id" to "not-an-id")))
+        assertEquals(null, PushDestination.from(mapOf("event_id" to "1-1-1-1-1")))
+    }
+
+    @Test
+    fun moreSpecificTargetSurvivesNotificationTapAndStateRestoration() {
+        val ticketId = "650e8400-e29b-41d4-a716-446655440000"
+        val target = PushDestination.Ticket(java.util.UUID.fromString(ticketId))
+        val message = RemoteMessage.Builder("test").setData(
+            mapOf("title" to "Ваш билет", "event_id" to eventId, "ticket_id" to ticketId),
+        ).build()
+
+        publisher.publish(message)
+        val clickIntent = shadowOf(shadowOf(notifications).allNotifications.single().contentIntent).savedIntent
+        assertEquals(target, PushDestination.from(clickIntent))
+        assertEquals(target, PushDestination.from(target.toExtras()))
+        assertEquals(target, PushDestination.from(android.content.Intent().putExtras(
+            android.os.Bundle().apply {
+                putString("event_id", eventId)
+                putString("ticket_id", ticketId)
+            },
+        )))
     }
 
     private fun message(id: String, event: String): RemoteMessage = RemoteMessage.Builder("test")

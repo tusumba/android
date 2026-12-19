@@ -5,6 +5,7 @@
     <string name="ticket_settings_quantity">Количество билетов</string>
     <string name="ticket_settings_available">Доступно: %1$d</string>
     <string name="ticket_settings_allocated">Продано или зарезервировано: %1$d</string>
+    <string name="ticket_settings_sales_open">Продажа открыта</string>
     <string name="ticket_settings_save">Сохранить</string>
     <string name="ticket_settings_saving">Сохраняем…</string>
     <string name="ticket_settings_cancel">Отмена</string>

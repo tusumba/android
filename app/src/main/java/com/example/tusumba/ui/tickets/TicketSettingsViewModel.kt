@@ -35,6 +35,7 @@ internal sealed interface TicketSettingsState {
                 .toPlainString().replace('.', ',')
         }.orEmpty(),
         val quantity: String = settings?.quantity?.toString().orEmpty(),
+        val salesOpen: Boolean = settings?.salesOpen ?: false,
         val saving: Boolean = false,
         val priceError: Int? = null,
         val quantityError: Int? = null,
@@ -104,6 +105,8 @@ internal class TicketSettingsViewModel @Inject constructor(
 
     fun changeQuantity(value: String) = edit { copy(quantity = value, quantityError = null) }
 
+    fun changeSalesOpen(value: Boolean) = edit { copy(salesOpen = value) }
+
     private fun edit(update: TicketSettingsState.Form.() -> TicketSettingsState.Form) {
         val form = state.value as? TicketSettingsState.Form ?: return
         if (!form.saving) mutableState.value = form.update().copy(saveError = null, validationMessage = null)
@@ -135,7 +138,7 @@ internal class TicketSettingsViewModel @Inject constructor(
         val request = TicketSettingsRequest(
             price = Money(amount, Money.Currency.RUB),
             quantity = quantity,
-            salesOpen = form.settings?.salesOpen ?: true,
+            salesOpen = form.salesOpen,
         )
         mutableState.value = checked.copy(saving = true)
         viewModelScope.launch {
