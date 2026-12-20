@@ -34,6 +34,48 @@ class CatalogScreenTest {
         )
 
     @Test
+    fun signInButtonTracksAuthenticationState() {
+        var signedIn by mutableStateOf(false)
+        compose.setContent {
+            CatalogScreenContent(
+                state = CatalogUiState(),
+                onFiltersChange = {},
+                onResetFilters = {},
+                onRetry = {},
+                onLoadMore = {},
+                onEventClick = {},
+                onProfileClick = {},
+                isAuthenticated = signedIn,
+            )
+        }
+        compose.onNodeWithText("Войти").assertIsDisplayed()
+        compose.runOnIdle { signedIn = true }
+        compose.onNodeWithText("Войти").assertDoesNotExist()
+        compose.onNodeWithText("Профиль").assertIsDisplayed()
+        compose.runOnIdle { signedIn = false }
+        compose.onNodeWithText("Войти").assertIsDisplayed()
+    }
+
+    @Test
+    fun friendsNavigationOpensFriends() {
+        var opened = false
+        compose.setContent {
+            CatalogScreenContent(
+                state = CatalogUiState(),
+                onFiltersChange = {},
+                onResetFilters = {},
+                onRetry = {},
+                onLoadMore = {},
+                onEventClick = {},
+                onProfileClick = {},
+                onFriendsClick = { opened = true },
+            )
+        }
+        compose.onNodeWithText("Друзья").performClick()
+        assertTrue(opened)
+    }
+
+    @Test
     fun cardShowsRequiredFieldsServerTotalAndOpensItsId() {
         var opened: String? = null
         show(

@@ -47,6 +47,8 @@ fun ClubsScreen(
     onEventsClick: () -> Unit,
     onProfileClick: () -> Unit,
     viewModel: ClubsCatalogViewModel = hiltViewModel(),
+    isAuthenticated: Boolean = false,
+    onFriendsClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ClubsScreenContent(
@@ -57,6 +59,8 @@ fun ClubsScreen(
         onClubClick = onClubClick,
         onEventsClick = onEventsClick,
         onProfileClick = onProfileClick,
+        isAuthenticated = isAuthenticated,
+        onFriendsClick = onFriendsClick,
     )
 }
 
@@ -69,18 +73,21 @@ internal fun ClubsScreenContent(
     onClubClick: (String) -> Unit,
     onEventsClick: () -> Unit,
     onProfileClick: () -> Unit,
+    isAuthenticated: Boolean = false,
+    onFriendsClick: (() -> Unit)? = null,
 ) {
     CatalogTheme {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = MaterialTheme.colorScheme.surface,
-            topBar = { CatalogHeader(onProfileClick) },
+            topBar = { CatalogHeader(onProfileClick, isAuthenticated) },
             bottomBar = {
                 CatalogNavigation(
                     onProfileClick = onProfileClick,
                     onClubsClick = {},
                     onEventsClick = onEventsClick,
                     clubsSelected = true,
+                    onFriendsClick = onFriendsClick,
                 )
             },
         ) { padding ->

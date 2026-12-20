@@ -117,6 +117,8 @@ fun AppNavigation(
     ) {
         composable(Screen.Catalog.route) {
             CatalogScreen(
+                isAuthenticated = authViewModel.user != null,
+                onFriendsClick = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onEventClick = { eventId ->
                     navController.navigate(Screen.EventDetail.createRoute(eventId))
                 },
@@ -130,6 +132,8 @@ fun AppNavigation(
         }
         composable(Screen.Clubs.route) {
             ClubsScreen(
+                isAuthenticated = authViewModel.user != null,
+                onFriendsClick = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onClubClick = { clubId -> navController.navigate(Screen.ClubDetail.createRoute(clubId)) },
                 onEventsClick = { navController.popBackStack(Screen.Catalog.route, inclusive = false) },
                 onProfileClick = { navController.navigate(Screen.Profile.route) },

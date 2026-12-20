@@ -44,7 +44,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun CatalogHeader(onProfileClick: () -> Unit) {
+internal fun CatalogHeader(onProfileClick: () -> Unit, isAuthenticated: Boolean) {
     Surface {
         Column {
             Row(
@@ -58,8 +58,10 @@ internal fun CatalogHeader(onProfileClick: () -> Unit) {
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                OutlinedButton(onProfileClick, shape = RoundedCornerShape(12.dp)) {
-                    Text(stringResource(R.string.catalog_sign_in), fontSize = 12.sp)
+                if (!isAuthenticated) {
+                    OutlinedButton(onProfileClick, shape = RoundedCornerShape(12.dp)) {
+                        Text(stringResource(R.string.catalog_sign_in), fontSize = 12.sp)
+                    }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -73,6 +75,7 @@ internal fun CatalogNavigation(
     onClubsClick: (() -> Unit)? = null,
     onEventsClick: () -> Unit = {},
     clubsSelected: Boolean = false,
+    onFriendsClick: (() -> Unit)? = null,
 ) {
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -96,8 +99,8 @@ internal fun CatalogNavigation(
             )
             NavigationBarItem(
                 selected = false,
-                onClick = {},
-                enabled = false,
+                onClick = { onFriendsClick?.invoke() },
+                enabled = onFriendsClick != null,
                 icon = { Icon(Icons.Outlined.FavoriteBorder, null) },
                 label = { Text(stringResource(R.string.catalog_nav_friends)) },
             )

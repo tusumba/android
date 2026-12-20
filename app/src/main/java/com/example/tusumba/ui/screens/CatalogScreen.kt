@@ -23,6 +23,8 @@ fun CatalogScreen(
     onProfileClick: () -> Unit,
     viewModel: CatalogViewModel = hiltViewModel(),
     onClubsClick: (() -> Unit)? = null,
+    isAuthenticated: Boolean = false,
+    onFriendsClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CatalogScreenContent(
@@ -34,6 +36,8 @@ fun CatalogScreen(
         onEventClick = onEventClick,
         onProfileClick = onProfileClick,
         onClubsClick = onClubsClick,
+        isAuthenticated = isAuthenticated,
+        onFriendsClick = onFriendsClick,
     )
 }
 
@@ -47,14 +51,16 @@ internal fun CatalogScreenContent(
     onEventClick: (String) -> Unit,
     onProfileClick: () -> Unit,
     onClubsClick: (() -> Unit)? = null,
+    isAuthenticated: Boolean = false,
+    onFriendsClick: (() -> Unit)? = null,
 ) {
     CatalogTheme {
         Scaffold(
             // Системные отступы уже учитывает Scaffold в MainActivity.
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = MaterialTheme.colorScheme.surface,
-            topBar = { CatalogHeader(onProfileClick) },
-            bottomBar = { CatalogNavigation(onProfileClick, onClubsClick) },
+            topBar = { CatalogHeader(onProfileClick, isAuthenticated) },
+            bottomBar = { CatalogNavigation(onProfileClick, onClubsClick, onFriendsClick = onFriendsClick) },
         ) { padding ->
             CatalogBody(
                 state,
