@@ -47,6 +47,7 @@ fun ProfileScreen(
     notificationSettings: (@Composable () -> Unit)? = null,
     onTeamInvitations: (() -> Unit)? = null,
     onFriends: (() -> Unit)? = null,
+    onMyComplaints: (() -> Unit)? = null,
     onMyTickets: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = isSigningOut) {}
@@ -133,6 +134,11 @@ fun ProfileScreen(
                 }
                 if (onFriends != null) {
                     Button(onClick = onFriends, enabled = !isSigningOut) { Text(stringResource(R.string.friends_title)) }
+                }
+                if (onMyComplaints != null) {
+                    Button(onClick = onMyComplaints, enabled = !isSigningOut) {
+                        Text(stringResource(R.string.complaints_title))
+                    }
                 }
                 notificationSettings?.invoke()
 
