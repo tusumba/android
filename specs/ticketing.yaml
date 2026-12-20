@@ -390,16 +390,19 @@ paths:
       - $ref: '#/components/parameters/EventId'
     post:
       tags: [sales]
-      x-draft: true
       operationId: createPurchase
-      summary: Купить билеты (черновик)
+      summary: Купить билеты
       description: |
         Резервирует нужное количество билетов в одной транзакции
-        (`SELECT ... FOR UPDATE SKIP LOCKED`) на 15 минут и создаёт платёж у провайдера.
-        Клиент переходит по `confirmation_url` для оплаты.
-        Если оплата не пришла до `expires_at`, фоновая задача возвращает билеты в продажу.
+        (`SELECT ... FOR UPDATE SKIP LOCKED`) на 15 минут, затем создаёт платёж у провайдера
+        (двухстадийная оплата, сценарий - docs/purchase-flow.md).
+        Клиент переходит по `confirmation_url` для оплаты, после возврата опрашивает
+        `GET /v1/purchases/{id}`.
+        Новый capture допускается только до `expires_at`. С этого момента webhook или фоновая задача
+        отменяет авторизацию, даже если билеты ещё зарезервированы.
         Заголовок Idempotency-Key защищает от двойной покупки при повторе запроса:
-        повтор с тем же ключом возвращает уже созданную покупку.
+        повтор с тем же ключом возвращает уже созданную покупку в текущем статусе (200),
+        тот же ключ с другим мероприятием или количеством - 409 `idempotency_key_reused`.
         Ошибки из требования #18114: «Недостаточно доступных билетов.» (сколько билетов осталось,
         клиент показывает по `available` из `GET /v1/events/{id}/ticket-settings`);
         «Оплата не прошла. Попробуйте ещё раз.» и «Покупка отменена. Билет не создан.» - по статусу покупки
@@ -420,6 +423,12 @@ paths:
             schema:
               $ref: '#/components/schemas/PurchaseRequest'
       responses:
+        '200':
+          description: Повтор запроса с тем же Idempotency-Key, покупка уже создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
         '201':
           description: Билеты зарезервированы, платёж создан
           content:
@@ -434,7 +443,8 @@ paths:
           description: |
             `tickets_sold_out` - свободных билетов меньше, чем запрошено, «Недостаточно доступных билетов.»;
             `sales_closed` - продажа не настроена, не открыта или мероприятие прошло;
-            `event_is_free` - мероприятие бесплатное, нужна запись.
+            `event_is_free` - мероприятие бесплатное, нужна запись;
+            `idempotency_key_reused` - ключ уже использован для покупки с другим мероприятием или количеством.
           content:
             application/json:
               schema:
@@ -454,10 +464,12 @@ paths:
   /v1/purchases/{id}:
     get:
       tags: [sales]
-      x-draft: true
       operationId: getPurchase
-      summary: Статус покупки (черновик)
-      description: Клиент опрашивает статус после возврата со страницы оплаты. Доступно только покупателю.
+      summary: Статус покупки
+      description: |
+        Клиент опрашивает статус после возврата со страницы оплаты, раз в 2 секунды, пока статус `pending`:
+        уведомление провайдера может прийти позже возврата пользователя. Доступно только покупателю,
+        для чужой покупки - 404.
       parameters:
         - name: id
           in: path
@@ -476,7 +488,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
-          description: '`purchase_not_found` - покупка не найдена.'
+          description: '`purchase_not_found` - покупки нет или она принадлежит другому пользователю.'
           content:
             application/json:
               schema:
@@ -837,7 +849,7 @@ components:
     PurchaseStatus:
       type: string
       description: |
-        pending - билеты зарезервированы, ждём оплату;
+        pending - билеты зарезервированы, ждём оплату или её подтверждение;
         paid - оплачено, билеты выданы;
         expired - время резерва вышло, билеты вернулись в продажу;
         клиент показывает «Покупка отменена. Билет не создан.» (#18114);
@@ -860,7 +872,16 @@ components:
         quantity:
           type: integer
         total:
-          $ref: '#/components/schemas/Money'
+          type: object
+          required: [amount, currency]
+          properties:
+            amount:
+              type: integer
+              format: int64
+              minimum: 0
+            currency:
+              type: string
+              enum: [RUB]
         confirmation_url:
           type: string
           format: uri
@@ -869,7 +890,7 @@ components:
         expires_at:
           type: string
           format: date-time
-          description: До какого времени держится резерв
+          description: Момент, начиная с которого новый capture запрещён
         tickets:
           type: array
           description: Выданные билеты, есть при статусе paid

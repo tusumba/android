@@ -6,6 +6,7 @@ import com.example.tusumba.data.network.LocalDateSerializer
 import com.example.tusumba.data.network.OffsetDateTimeSerializer
 import com.example.tusumba.data.network.TokenAuthenticator
 import com.example.tusumba.data.network.UUIDSerializer
+import com.example.tusumba.data.network.UriSerializer
 import com.example.tusumba.data.ticketing.api.SalesApi
 import dagger.Module
 import dagger.Provides
@@ -17,6 +18,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.net.URI
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -35,6 +37,7 @@ object NetworkModule {
         explicitNulls = false
         serializersModule = SerializersModule {
             contextual(UUID::class, UUIDSerializer)
+            contextual(URI::class, UriSerializer)
             contextual(LocalDate::class, LocalDateSerializer)
             contextual(OffsetDateTime::class, OffsetDateTimeSerializer)
         }

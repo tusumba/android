@@ -13,7 +13,6 @@
     <string name="event_map_unavailable">Не удалось открыть карты. Попробуйте позже.</string>
     <string name="event_participation">Участие</string>
     <string name="event_buy_ticket">Купить билет</string>
-    <string name="event_purchase_unavailable">Покупка билетов пока недоступна.</string>
     <string name="event_registration_closed">Запись на мероприятие закрыта.</string>
     <string name="event_registration_sign_in_required">Войдите, чтобы сохранить мероприятие в личном кабинете.</string>
     <string name="event_registration_failed">Не удалось сохранить запись. Попробуйте позже.</string>
