@@ -30,16 +30,14 @@ class ClubDetailViewModel @Inject constructor(
     private var eventsJob: Job? = null
     private var nextEventsPage = 1
     private var hasResumed = false
-    private var observedUserId: String? = null
 
     init {
         refresh()
     }
 
-    fun onResume(userId: String?) {
-        val needsRefresh = hasResumed || observedUserId != userId
+    fun onResume() {
+        val needsRefresh = hasResumed
         hasResumed = true
-        observedUserId = userId
         if (needsRefresh) refresh()
     }
 

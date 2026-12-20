@@ -1,6 +1,8 @@
 package com.example.tusumba.data.events
 
 import com.example.tusumba.data.friends.FriendsRepository
+import com.example.tusumba.data.identity.api.DefaultApi
+import com.example.tusumba.data.identity.model.RecipientRequest
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
@@ -10,8 +12,8 @@ import javax.inject.Singleton
 class ApiEventFriendsRepository @Inject constructor(
     private val friends: FriendsRepository,
     private val people: EventPeopleRepository,
+    private val identity: DefaultApi,
 ) : EventFriendsRepository {
-    private val invitations = mutableSetOf<Triple<UUID, String, UUID>>()
 
     override suspend fun getFriends(eventId: UUID): List<EventFriend> {
         val entries = linkedMapOf<UUID, EventFriend>()
@@ -28,8 +30,14 @@ class ApiEventFriendsRepository @Inject constructor(
     }
 
     override suspend fun inviteFriend(eventId: UUID, senderId: String, friendId: UUID): FriendInvitationResult =
-        synchronized(invitations) {
-            if (invitations.add(Triple(eventId, senderId, friendId))) FriendInvitationResult.Sent
-            else FriendInvitationResult.AlreadySent
+        try {
+            val response = identity.inviteFriendToEvent(eventId, RecipientRequest(friendId))
+            when {
+                response.isSuccessful -> FriendInvitationResult.Sent
+                response.code() == 409 -> FriendInvitationResult.AlreadySent
+                else -> FriendInvitationResult.Failed
+            }.also { response.errorBody()?.close() }
+        } catch (error: IOException) {
+            FriendInvitationResult.Failed
         }
 }

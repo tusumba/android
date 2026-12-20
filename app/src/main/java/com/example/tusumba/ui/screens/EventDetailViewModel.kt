@@ -81,6 +81,7 @@ constructor(
     private var inviteFriendJob: Job? = null
     private var saveJob: Job? = null
     private var userId: String? = null
+    private var userBound = false
     private val loaded
         get() = state.value as? EventDetailContent.Loaded
 
@@ -128,8 +129,21 @@ constructor(
     }
 
     fun setUser(userId: String?) {
+        val firstBinding = !userBound
+        userBound = true
         if (this.userId == userId) return
         this.userId = userId
+        // The initial request uses the current userId when it completes.
+        if (loadJob?.isActive == true) return
+        if (firstBinding && loaded != null) {
+            cancelPersonalRequests()
+            updateLoaded {
+                EventDetailContent.Loaded(it.event, accountId = userId, organizerName = it.organizerName)
+            }
+            refreshRegistration()
+            loadFriends()
+            return
+        }
         refresh()
         cancelPersonalRequests()
         updateLoaded {

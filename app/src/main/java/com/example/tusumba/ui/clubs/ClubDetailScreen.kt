@@ -52,7 +52,7 @@ fun ClubDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(userId) {
-        viewModel.onResume(userId)
+        viewModel.onResume()
         onPauseOrDispose { }
     }
     ClubDetailScreenContent(

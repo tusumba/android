@@ -104,6 +104,7 @@ class EventDetailViewModelTest {
         assertEquals(registration, loaded(vm).registration)
         assertEquals(Visibility.anonymous, loaded(vm).visibility)
         assertFalse(loaded(vm).loadingRegistration)
+        coVerify(exactly = 1) { repository.getEvent(event.id) }
         coVerify(exactly = 1) { repository.getRegistration(event.id) }
     }
 

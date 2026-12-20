@@ -59,11 +59,6 @@ internal fun EventFriendsPanel(
                     Text(stringResource(R.string.event_friend_sign_in))
                 }
             } else {
-                Text(
-                    stringResource(R.string.event_friends_demo),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 val attending =
                     state.friends.mapNotNull { friend ->
                         friend.status?.let { friend.nickname to it }
