@@ -30,6 +30,7 @@ import com.example.tusumba.ui.notifications.NotificationPreferencesScreen
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
 import com.example.tusumba.ui.participants.EventParticipantsScreen
 import com.example.tusumba.ui.sales.EventSalesScreen
+import com.example.tusumba.ui.tickets.MyTicketsScreen
 import com.example.tusumba.ui.tickets.NotificationTicketScreen
 import com.example.tusumba.ui.friends.FriendsScreen
 import com.example.tusumba.data.moderation.model.ComplaintTargetType
@@ -79,6 +80,7 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     data object RegistrationDetail : Screen("my_registration/{registrationId}") {
         fun createRoute(id: String) = "my_registration/${Uri.encode(id)}"
     }
+    data object MyTickets : Screen("my_tickets")
     data object TicketDetail : Screen("ticket/{ticketId}") {
         fun createRoute(id: String) = "ticket/${Uri.encode(id)}"
     }
@@ -276,6 +278,7 @@ fun AppNavigation(
                 onMyComplaints = { navController.navigate(Screen.MyComplaints.route) { launchSingleTop = true } },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
+                onMyTickets = { navController.navigate(Screen.MyTickets.route) { launchSingleTop = true } },
                 onNotificationPreferences = {
                     navController.navigate(Screen.NotificationPreferences.route) { launchSingleTop = true }
                 },
@@ -307,6 +310,16 @@ fun AppNavigation(
                 userId = authViewModel.user?.id,
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+            )
+        }
+        composable(Screen.MyTickets.route) {
+            MyTicketsScreen(
+                userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                onTicket = { id ->
+                    navController.navigate(Screen.TicketDetail.createRoute(id)) { launchSingleTop = true }
+                },
             )
         }
         composable(Screen.TicketDetail.route) {
