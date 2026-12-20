@@ -1,5 +1,10 @@
 package com.example.tusumba.ui.moderation
 
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +47,7 @@ fun ModerationScreen(
     }
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = {
         TopAppBar(title = { Text(if (selected == null) "Модерация" else if (complaints) "Жалоба" else "Заявка") },
-            navigationIcon = { TextButton(onClick = { back() }) { Text("Назад") } },
+            navigationIcon = { NavigationButton({ back() }) },
             windowInsets = WindowInsets(0, 0, 0, 0))
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(),
@@ -91,7 +96,11 @@ fun ModerationScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(report.targetSnapshot?.title ?: "Объект ${report.targetId}", style = MaterialTheme.typography.headlineSmall)
-                            Text(stringResource(report.status.label()))
+                            StatusBadge(stringResource(report.status.label()), when (report.status) {
+                                ComplaintStatus.`true` -> StatusTone.Positive
+                                ComplaintStatus.`false` -> StatusTone.Negative
+                                else -> StatusTone.Attention
+                            })
                             Text("Причина: ${stringResource(report.reason.label())}")
                             Text("Подана: ${report.createdAt.toLocalDate()}")
                             Text("Автор: ${report.authorUserId}")
@@ -102,7 +111,7 @@ fun ModerationScreen(
                                 snapshot.schedule?.let { Text("Расписание: $it") }
                                 snapshot.contacts?.forEach { (key, value) -> Text("$key: $value") }
                             } ?: Text("Текст объекта на момент подачи недоступен.")
-                            TextButton(onClick = { onObject(report.targetId.toString(), report.targetType == ComplaintTargetType.event) }) {
+                            OutlinedButton(onClick = { onObject(report.targetId.toString(), report.targetType == ComplaintTargetType.event) }) {
                                 Text("Открыть объект")
                             }
                             report.moderatorComment?.let { Text("Комментарий модератора: $it") }

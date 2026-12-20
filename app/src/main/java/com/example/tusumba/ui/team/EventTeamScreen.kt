@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.team
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -337,9 +339,7 @@ internal fun TeamScaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text(stringResource(R.string.auth_back)) }
-                },
+                navigationIcon = { NavigationButton(onBack) },
                 windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },

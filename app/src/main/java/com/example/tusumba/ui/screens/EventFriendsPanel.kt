@@ -55,7 +55,7 @@ internal fun EventFriendsPanel(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (!isAuthenticated) {
-                TextButton(onClick = onSignIn) {
+                OutlinedButton(onClick = onSignIn) {
                     Text(stringResource(R.string.event_friend_sign_in))
                 }
             } else {

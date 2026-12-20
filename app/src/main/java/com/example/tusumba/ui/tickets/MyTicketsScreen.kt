@@ -1,5 +1,9 @@
 package com.example.tusumba.ui.tickets
 
+import androidx.compose.material3.OutlinedButton
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,9 +64,7 @@ internal fun MyTicketsScreen(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.my_tickets_title)) },
-                    navigationIcon = {
-                        TextButton(onBack) { Text(stringResource(R.string.auth_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBack) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
@@ -97,9 +99,9 @@ internal fun MyTicketsScreen(
                                             .format(TicketDateFormat)
                                     Text(
                                         stringResource(R.string.my_ticket_number, ticket.code),
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleLarge,
                                     )
-                                    Text(stringResource(R.string.my_ticket_purchase_date, date))
+                                    Text(stringResource(R.string.my_ticket_purchase_date, date), style = MaterialTheme.typography.bodyMedium)
                                     Text(
                                         Money(
                                                 ticket.price.amount.toLong(),
@@ -110,6 +112,7 @@ internal fun MyTicketsScreen(
                                     Text(
                                         stringResource(R.string.my_ticket_open_qr),
                                         color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelLarge,
                                     )
                                 }
                             }
@@ -127,7 +130,7 @@ internal fun MyTicketsScreen(
                                 item { ContentEmpty(R.string.my_tickets_empty) }
                             state.nextPage != null ->
                                 item {
-                                    TextButton(onClick = viewModel::loadMore) {
+                                    OutlinedButton(onClick = viewModel::loadMore) {
                                         Text(stringResource(R.string.my_tickets_more))
                                     }
                                 }

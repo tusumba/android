@@ -1,5 +1,10 @@
 package com.example.tusumba.ui.applications
 
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,7 +49,7 @@ fun ApplicationsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { TopAppBar(
             title = { Text(when (mode) { "form" -> "Новая заявка"; "detail" -> "Моя заявка"; else -> "Мои заявки" }) },
-            navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } },
+            navigationIcon = { NavigationButton(onBack) },
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) },
     ) { padding ->
@@ -78,7 +83,7 @@ fun ApplicationsScreen(
                     else -> {
                         item {
                             Button(onClick = onCreate) { Text("Подать заявку") }
-                            TextButton(onClick = { viewModel.list() }, enabled = !state.loading) { Text("Обновить") }
+                            OutlinedButton(onClick = { viewModel.list() }, enabled = !state.loading) { Text("Обновить") }
                         }
                         if (!state.loading && state.error == null && state.items.isEmpty()) item { Text("У вас пока нет заявок.") }
                         items(state.items, key = { it.id.toString() }) { application ->
@@ -87,7 +92,7 @@ fun ApplicationsScreen(
                                     Text(application.title(), style = MaterialTheme.typography.titleMedium)
                                     Text(if (application.type == ApplicationType.event) "Мероприятие" else "Страница секции")
                                     if (application.clubId != null) Text("От имени секции")
-                                    Text(application.status.label())
+                                    StatusBadge(application.status.label(), when (application.status) { ApplicationStatus.approved -> StatusTone.Positive; ApplicationStatus.rejected -> StatusTone.Negative; else -> StatusTone.Attention })
                                     Text("Подана: ${application.createdAt.toLocalDate()}")
                                 }
                             }
@@ -220,12 +225,12 @@ internal fun ApplicationDetails(application: Application, onObject: (String, Boo
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (moderator) Text("Автор: ${application.authorUserId}")
         Text(application.title(), style = MaterialTheme.typography.headlineSmall)
-        Text(application.status.label(), style = MaterialTheme.typography.titleMedium)
+        StatusBadge(application.status.label(), when (application.status) { ApplicationStatus.approved -> StatusTone.Positive; ApplicationStatus.rejected -> StatusTone.Negative; else -> StatusTone.Attention })
         Text("Подана: ${application.createdAt.toLocalDate()}")
         if (application.type == ApplicationType.event) {
             application.clubId?.let { clubId ->
                 Text("Организатор: секция")
-                TextButton(onClick = { onObject(clubId.toString(), false) }) { Text("Секция-организатор") }
+                OutlinedButton(onClick = { onObject(clubId.toString(), false) }) { Text("Секция-организатор") }
             } ?: Text(if (moderator) "Организатор: автор заявки" else "Организатор: вы")
         }
         application.processedAt?.let { Text("Рассмотрена: ${it.toLocalDate()}") }

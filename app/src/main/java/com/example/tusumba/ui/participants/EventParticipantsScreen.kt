@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.participants
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,9 +64,7 @@ internal fun EventParticipantsScreenContent(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.event_participants_title)) },
-                    navigationIcon = {
-                        TextButton(onClick = onBackClick) { Text(stringResource(R.string.auth_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBackClick) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },

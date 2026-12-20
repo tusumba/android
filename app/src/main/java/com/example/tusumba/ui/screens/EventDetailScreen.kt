@@ -1,5 +1,12 @@
 package com.example.tusumba.ui.screens
 
+import com.example.tusumba.ui.components.ManagementAction
+import com.example.tusumba.ui.components.ManagementActions
+import com.example.tusumba.ui.components.ManagementIcons
+import com.example.tusumba.ui.components.NavigationButton
+import com.example.tusumba.ui.components.ObjectSection
+import com.example.tusumba.ui.components.ObjectTitle
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -161,11 +168,7 @@ internal fun EventDetailScreenContent(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.event_detail_title)) },
-                    navigationIcon = {
-                        TextButton(onClick = onBackClick) {
-                            Text(stringResource(R.string.auth_back))
-                        }
-                    },
+                    navigationIcon = { NavigationButton(onBackClick) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
@@ -194,22 +197,8 @@ internal fun EventDetailScreenContent(
                     }
                     is EventDetailContent.Loaded -> {
                         val event = state.event
-                        Text(
-                            event.title,
-                            modifier = Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        if (isAuthenticated && event.canEdit) {
-                            OutlinedButton(onClick = { onEditClick(event.id.toString()) }) {
-                                Text(stringResource(R.string.event_edit_action))
-                            }
-                        }
-                        if (isAuthenticated && event.canManageTicketSales && !event.isFree) {
-                            OutlinedButton(onClick = { onTicketSettings(event.id.toString()) }) {
-                                Text(stringResource(R.string.ticket_settings_title))
-                            }
-                        }
+                        EventCover(event)
+                        ObjectTitle(event.title)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 event.date.format(EventDateFormat),
@@ -238,38 +227,41 @@ internal fun EventDetailScreenContent(
                             Text(stringResource(R.string.event_organizer, organizer))
                         }
                         HorizontalDivider()
-                        Text(event.description, style = MaterialTheme.typography.bodyLarge)
+                        ObjectSection(stringResource(R.string.ui_description), event.description)
                         if (onReport != null) {
-                            TextButton(onClick = { onReport(event.id.toString(), event.title) }) {
+                            OutlinedButton(onClick = { onReport(event.id.toString(), event.title) }) {
                                 Text(stringResource(R.string.complaints_report))
                             }
                         }
-                        if (
-                            isAuthenticated &&
-                                (event.myRole == TeamRole.owner || event.myRole == TeamRole.admin)
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    stringResource(R.string.event_management_title),
-                                    Modifier.semantics { heading() },
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                if (event.myRole == TeamRole.owner) {
-                                    OutlinedButton(onClick = { onTeam(event.id.toString()) }) {
-                                        Text(stringResource(R.string.event_team_title))
+                        if (isAuthenticated) {
+                            ManagementActions(buildList {
+                                if (event.canEdit) {
+                                    add(ManagementAction(R.string.event_edit_action, ManagementIcons.Edit) {
+                                        onEditClick(event.id.toString())
+                                    })
+                                }
+                                if (event.canManageTicketSales && !event.isFree) {
+                                    add(ManagementAction(R.string.ticket_settings_title, ManagementIcons.Tickets) {
+                                        onTicketSettings(event.id.toString())
+                                    })
+                                }
+                                if (event.myRole == TeamRole.owner || event.myRole == TeamRole.admin) {
+                                    if (event.myRole == TeamRole.owner) {
+                                        add(ManagementAction(R.string.event_team_title, ManagementIcons.Team) {
+                                            onTeam(event.id.toString())
+                                        })
+                                    }
+                                    add(ManagementAction(R.string.event_participants_title, ManagementIcons.Participants) {
+                                        onParticipants(event.id.toString())
+                                    })
+                                    if (!event.isFree) {
+                                        add(ManagementAction(R.string.event_sales_title, ManagementIcons.Sales) {
+                                            onSales(event.id.toString())
+                                        })
                                     }
                                 }
-                                OutlinedButton(onClick = { onParticipants(event.id.toString()) }) {
-                                    Text(stringResource(R.string.event_participants_title))
-                                }
-                                if (!event.isFree) {
-                                    OutlinedButton(onClick = { onSales(event.id.toString()) }) {
-                                        Text(stringResource(R.string.event_sales_title))
-                                    }
-                                }
-                            }
+                            })
                         }
-                        EventCover(event)
                         OutlinedCard(
                             shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -303,7 +295,7 @@ internal fun EventDetailScreenContent(
                         )
                         EventFriendsPanel(state, isAuthenticated, onSignIn, onInviteFriend)
                         if (isAuthenticated) {
-                            TextButton(onClick = onMyRegistrations, enabled = !state.saving) {
+                            OutlinedButton(onClick = onMyRegistrations, enabled = !state.saving) {
                                 Text(stringResource(R.string.my_registrations_title))
                             }
                         }

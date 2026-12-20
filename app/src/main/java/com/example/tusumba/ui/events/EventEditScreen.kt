@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.events
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -112,11 +114,7 @@ internal fun EventEditScreenContent(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.event_edit_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        TextButton(onClose, enabled = editing?.saving != true) {
-                            Text(stringResource(if (partiallySaved) R.string.event_edit_close else R.string.event_edit_cancel))
-                        }
-                    },
+                    navigationIcon = { NavigationButton(onClose, enabled = editing?.saving != true, close = true) },
                     actions = {
                         if (editing != null) {
                             TextButton(onSave, enabled = editing.dirty && !editing.saving && !editing.readingPhoto) {
@@ -248,7 +246,7 @@ private fun EventStatusMenu(status: EventStatus, enabled: Boolean, onChange: (Ev
     Box {
         OutlinedButton({ expanded = true }, Modifier.fillMaxWidth(), enabled = enabled) {
             Column {
-                Text(stringResource(R.string.catalog_status_filter), style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.catalog_status_filter), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(CatalogEventStatus.valueOf(status.name.uppercase()).labelResource()))
             }
         }

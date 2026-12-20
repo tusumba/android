@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.sales
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -64,9 +66,7 @@ internal fun EventSalesScreenContent(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.event_sales_title)) },
-                    navigationIcon = {
-                        TextButton(onClick = onBack) { Text(stringResource(R.string.auth_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBack) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
