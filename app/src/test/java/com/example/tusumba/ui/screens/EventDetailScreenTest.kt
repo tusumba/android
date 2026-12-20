@@ -353,9 +353,10 @@ class EventDetailScreenTest {
         }
         val messages =
             listOf(
-                "Демо-приглашение сохранено.",
+                "Приглашение отправлено.",
                 "Приглашение уже отправлено.",
                 "Не удалось отправить приглашение. Попробуйте позже.",
+                "Сервис приглашений или мероприятие сейчас недоступны. Попробуйте позже.",
             )
         for (message in messages) {
             compose.onNodeWithText("Пригласить друга").performScrollTo().performClick()

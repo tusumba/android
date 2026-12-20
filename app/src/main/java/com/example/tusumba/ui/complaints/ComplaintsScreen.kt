@@ -294,7 +294,7 @@ private fun ComplaintTargetType.label(): Int = when (this) {
 }
 
 @StringRes
-private fun ComplaintReason.label(): Int = when (this) {
+internal fun ComplaintReason.label(): Int = when (this) {
     ComplaintReason.fraud -> R.string.complaints_reason_fraud
     ComplaintReason.misleading_info -> R.string.complaints_reason_misleading
     ComplaintReason.offensive -> R.string.complaints_reason_offensive
@@ -304,7 +304,7 @@ private fun ComplaintReason.label(): Int = when (this) {
 }
 
 @StringRes
-private fun ComplaintStatus.label(): Int = when (this) {
+internal fun ComplaintStatus.label(): Int = when (this) {
     ComplaintStatus.new -> R.string.complaints_status_new
     ComplaintStatus.extra_check -> R.string.complaints_status_extra
     ComplaintStatus.`true` -> R.string.complaints_status_true

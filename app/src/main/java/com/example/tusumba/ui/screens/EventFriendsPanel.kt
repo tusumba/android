@@ -65,6 +65,8 @@ internal fun EventFriendsPanel(
                     }
                 if (state.friendsLoadFailed) {
                     Text(stringResource(R.string.event_friends_load_error))
+                } else if (state.friendStatusesUnavailable) {
+                    Text(stringResource(R.string.event_friend_statuses_unavailable))
                 } else if (attending.isEmpty()) {
                     Text(stringResource(R.string.event_friends_empty))
                 } else {
@@ -91,12 +93,13 @@ internal fun EventFriendsPanel(
                             FriendInvitationResult.AlreadySent ->
                                 R.string.event_friend_invitation_duplicate
                             FriendInvitationResult.Failed -> R.string.event_friend_invitation_error
+                            FriendInvitationResult.Unavailable -> R.string.event_friend_invitation_unavailable
                         }
                     Text(
                         stringResource(message),
                         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color =
-                            if (result == FriendInvitationResult.Failed)
+                            if (result == FriendInvitationResult.Failed || result == FriendInvitationResult.Unavailable)
                                 MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurface,
                     )

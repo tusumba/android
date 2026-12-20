@@ -84,6 +84,7 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     data object TicketDetail : Screen("ticket/{ticketId}") {
         fun createRoute(id: String) = "ticket/${Uri.encode(id)}"
     }
+    data object Moderation : Screen("moderation")
     data object MyApplications : Screen("my_applications")
     data object NewApplication : Screen("new_application")
     data object MyComplaints : Screen("my_complaints")
@@ -280,6 +281,7 @@ fun AppNavigation(
                 },
                 onFriends = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onMyComplaints = { navController.navigate(Screen.MyComplaints.route) { launchSingleTop = true } },
+                onModeration = { navController.navigate(Screen.Moderation.route) { launchSingleTop = true } },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
                 onMyTickets = { navController.navigate(Screen.MyTickets.route) { launchSingleTop = true } },
@@ -360,6 +362,16 @@ fun AppNavigation(
                         navController.navigate(route)
                     },
                 )
+            }
+        }
+        composable(Screen.Moderation.route) {
+            if (authViewModel.user?.globalRole == com.example.tusumba.data.auth.GlobalRole.MODERATOR) {
+                com.example.tusumba.ui.moderation.ModerationScreen(
+                    onBack = { navController.popBackStack() },
+                    onObject = { id, event -> navController.navigate(if (event) Screen.EventDetail.createRoute(id) else Screen.ClubDetail.createRoute(id)) },
+                )
+            } else {
+                LaunchedEffect(Unit) { navController.popBackStack() }
             }
         }
         composable(Screen.MyApplications.route) {

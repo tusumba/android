@@ -34,6 +34,7 @@
     <string name="event_friend_status">%1$s — %2$s</string>
     <string name="event_friends_empty">Пока никто из друзей не отметил участие.</string>
     <string name="event_friends_load_error">Не удалось загрузить друзей. Попробуйте позже.</string>
+    <string name="event_friend_statuses_unavailable">Статусы участия друзей сейчас недоступны. Попробуйте позже.</string>
     <string name="event_friend_sign_in">Войдите, чтобы приглашать друзей.</string>
     <string name="event_friend_invite">Пригласить друга</string>
     <string name="event_friend_send_invitation">Отправить</string>
@@ -41,4 +42,5 @@
     <string name="event_friend_invited">Приглашение отправлено.</string>
     <string name="event_friend_invitation_duplicate">Приглашение уже отправлено.</string>
     <string name="event_friend_invitation_error">Не удалось отправить приглашение. Попробуйте позже.</string>
+    <string name="event_friend_invitation_unavailable">Сервис приглашений или мероприятие сейчас недоступны. Попробуйте позже.</string>
 </resources>

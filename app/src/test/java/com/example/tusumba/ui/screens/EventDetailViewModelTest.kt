@@ -5,6 +5,7 @@ import com.example.tusumba.data.events.EventFriend
 import com.example.tusumba.data.events.EventFriendsRepository
 import com.example.tusumba.data.events.EventPeopleRepository
 import com.example.tusumba.data.events.FriendInvitationResult
+import com.example.tusumba.data.events.FriendStatusesUnavailable
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.events.model.EventStatus
 import com.example.tusumba.data.events.model.Organizer
@@ -79,6 +80,40 @@ class EventDetailViewModelTest {
         mockk<EventPeopleRepository> { coEvery { getOrganizerName(any()) } returns "Игротека" }
     private val eventFriends =
         mockk<EventFriendsRepository> { coEvery { getFriends(any()) } returns emptyList() }
+
+    @Test
+    fun unavailableStatusesKeepFriendsAvailableAndRecoverOnRetry() = runTest {
+        val friend = EventFriend(UUID.randomUUID(), "Друг")
+        coEvery { eventFriends.getFriends(event.id) } throws
+            FriendStatusesUnavailable(listOf(friend), IOException("offline"))
+        val vm = createViewModel()
+        vm.setUser("user")
+        runCurrent()
+        assertEquals(listOf(friend), loaded(vm).friends)
+        assertTrue(loaded(vm).friendStatusesUnavailable)
+
+        coEvery { eventFriends.getFriends(event.id) } returns listOf(friend.copy(status = RegistrationStatus.going))
+        vm.loadFriends()
+        runCurrent()
+        assertFalse(loaded(vm).friendStatusesUnavailable)
+        assertEquals(RegistrationStatus.going, loaded(vm).friends.single().status)
+    }
+
+    @Test
+    fun savingRegistrationRefreshesFriendStatuses() = runTest {
+        val friend = EventFriend(UUID.randomUUID(), "Друг", RegistrationStatus.going)
+        coEvery { eventFriends.getFriends(event.id) } returnsMany listOf(emptyList(), listOf(friend))
+        coEvery {
+            repository.saveRegistration(event.id, RegistrationStatus.going, Visibility.`public`)
+        } returns registration.copy(visibility = Visibility.`public`)
+        val vm = createViewModel()
+        vm.setUser("user")
+        runCurrent()
+        vm.saveRegistration(RegistrationStatus.going)
+        runCurrent()
+        assertEquals(listOf(friend), loaded(vm).friends)
+        coVerify(exactly = 2) { eventFriends.getFriends(event.id) }
+    }
 
     @Test
     fun guestLoadsPublicDetailsAndOrganizerWithoutPersonalRequests() = runTest {

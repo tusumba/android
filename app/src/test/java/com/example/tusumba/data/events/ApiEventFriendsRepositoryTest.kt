@@ -31,7 +31,7 @@ class ApiEventFriendsRepositoryTest {
         val repository = ApiEventFriendsRepository(mockk(), mockk(), api)
         assertEquals(FriendInvitationResult.Sent, repository.inviteFriend(eventId, "sender", friendId))
         assertEquals(FriendInvitationResult.AlreadySent, repository.inviteFriend(eventId, "sender", friendId))
-        assertEquals(FriendInvitationResult.Failed, repository.inviteFriend(eventId, "sender", friendId))
+        assertEquals(FriendInvitationResult.Unavailable, repository.inviteFriend(eventId, "sender", friendId))
     }
 
     @Test
@@ -45,9 +45,7 @@ class ApiEventFriendsRepositoryTest {
             coEvery { friends(2) } returns FriendsPage(listOf(FriendEntry(second, since)), 2, 2, 1)
         }
         val people = mockk<EventPeopleRepository> {
-            coEvery { getFriendsGoing(eventId) } returns listOf(
-                EventFriend(second.id, second.nickname, RegistrationStatus.going)
-            )
+            coEvery { getFriendStatuses(eventId) } returns mapOf(second.id to RegistrationStatus.going)
         }
         val result = ApiEventFriendsRepository(friends, people, mockk()).getFriends(eventId)
         assertEquals(listOf(EventFriend(first.id, first.nickname),

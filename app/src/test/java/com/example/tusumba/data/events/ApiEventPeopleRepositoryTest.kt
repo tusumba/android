@@ -110,6 +110,18 @@ class ApiEventPeopleRepositoryTest {
     }
 
     @Test
+    fun friendStatusesDoNotRequirePublicProfileRequests() = runTest {
+        responses["/v1/events/$eventId/friends-going?page=1&size=100"] =
+            json(page(friend(firstUser, "going") + "," + friend(secondUser, "interested"), 2, 1))
+
+        assertEquals(
+            mapOf(firstUser to RegistrationStatus.going, secondUser to RegistrationStatus.interested),
+            repository.getFriendStatuses(eventId),
+        )
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
     fun unknownFriendsApiAndInvalidPaginationAreReportedAsUnavailableData() = runTest {
         assertFailsWith<IOException> { repository.getFriendsGoing(eventId) }
         responses["/v1/events/$eventId/friends-going?page=1&size=100"] =

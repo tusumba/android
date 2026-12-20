@@ -7,6 +7,7 @@ import com.example.tusumba.data.events.EventFriend
 import com.example.tusumba.data.events.EventFriendsRepository
 import com.example.tusumba.data.events.EventPeopleRepository
 import com.example.tusumba.data.events.FriendInvitationResult
+import com.example.tusumba.data.events.FriendStatusesUnavailable
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.registrations.RegistrationApiException
 import com.example.tusumba.data.registrations.RegistrationsRepository
@@ -41,6 +42,7 @@ sealed interface EventDetailContent {
         val organizerName: String? = null,
         val friends: List<EventFriend> = emptyList(),
         val friendsLoadFailed: Boolean = false,
+        val friendStatusesUnavailable: Boolean = false,
         val invitingFriend: Boolean = false,
         val friendInvitationResult: FriendInvitationResult? = null,
         val registration: Registration? = null,
@@ -199,18 +201,22 @@ constructor(
             }
     }
 
-    private fun loadFriends() {
+    fun loadFriends() {
         val current = loaded ?: return
         if (current.accountId == null) return
+        friendsJob?.cancel()
         friendsJob =
             viewModelScope.launch {
                 try {
                     val friends = eventFriends.getFriends(current.event.id)
                     currentCoroutineContext().ensureActive()
-                    updateLoaded { it.copy(friends = friends, friendsLoadFailed = false) }
+                    updateLoaded { it.copy(friends = friends, friendsLoadFailed = false, friendStatusesUnavailable = false) }
+                } catch (error: FriendStatusesUnavailable) {
+                    currentCoroutineContext().ensureActive()
+                    updateLoaded { it.copy(friends = error.friends, friendsLoadFailed = false, friendStatusesUnavailable = true) }
                 } catch (_: IOException) {
                     currentCoroutineContext().ensureActive()
-                    updateLoaded { it.copy(friends = emptyList(), friendsLoadFailed = true) }
+                    updateLoaded { it.copy(friends = emptyList(), friendsLoadFailed = true, friendStatusesUnavailable = false) }
                 }
             }
     }
@@ -279,6 +285,7 @@ constructor(
                             saved = true,
                         )
                     }
+                    loadFriends()
                 } catch (error: IOException) {
                     currentCoroutineContext().ensureActive()
                     val apiError = error as? RegistrationApiException

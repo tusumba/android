@@ -84,7 +84,10 @@ fun EventDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
         viewModel.setUser(userId)
-        if (consumeEditResult()) viewModel.refresh() else viewModel.refreshRegistration()
+        if (consumeEditResult()) viewModel.refresh() else {
+            viewModel.refreshRegistration()
+            viewModel.loadFriends()
+        }
         onPauseOrDispose {}
     }
     val visibleState =

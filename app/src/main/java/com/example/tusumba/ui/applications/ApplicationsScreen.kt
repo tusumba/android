@@ -216,8 +216,9 @@ internal fun ApplicationStatus.label(): String = when (this) {
 }
 
 @Composable
-internal fun ApplicationDetails(application: Application, onObject: (String, Boolean) -> Unit) {
+internal fun ApplicationDetails(application: Application, onObject: (String, Boolean) -> Unit, moderator: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (moderator) Text("Автор: ${application.authorUserId}")
         Text(application.title(), style = MaterialTheme.typography.headlineSmall)
         Text(application.status.label(), style = MaterialTheme.typography.titleMedium)
         Text("Подана: ${application.createdAt.toLocalDate()}")
@@ -225,7 +226,7 @@ internal fun ApplicationDetails(application: Application, onObject: (String, Boo
             application.clubId?.let { clubId ->
                 Text("Организатор: секция")
                 TextButton(onClick = { onObject(clubId.toString(), false) }) { Text("Секция-организатор") }
-            } ?: Text("Организатор: вы")
+            } ?: Text(if (moderator) "Организатор: автор заявки" else "Организатор: вы")
         }
         application.processedAt?.let { Text("Рассмотрена: ${it.toLocalDate()}") }
         if (application.status == ApplicationStatus.rejected) Text("Заявка отклонена. Ознакомьтесь с комментарием модератора.")

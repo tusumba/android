@@ -25,8 +25,12 @@ class ApiEventFriendsRepository @Inject constructor(
             result.items.forEach { entries[it.user.id] = EventFriend(it.user.id, it.user.nickname) }
             page = result.nextPage
         }
-        val statuses = people.getFriendsGoing(eventId).associateBy { it.id }
-        return entries.values.map { it.copy(status = statuses[it.id]?.status) }
+        val statuses = try {
+            people.getFriendStatuses(eventId)
+        } catch (error: IOException) {
+            throw FriendStatusesUnavailable(entries.values.toList(), error)
+        }
+        return entries.values.map { it.copy(status = statuses[it.id]) }
     }
 
     override suspend fun inviteFriend(eventId: UUID, senderId: String, friendId: UUID): FriendInvitationResult =
@@ -35,9 +39,12 @@ class ApiEventFriendsRepository @Inject constructor(
             when {
                 response.isSuccessful -> FriendInvitationResult.Sent
                 response.code() == 409 -> FriendInvitationResult.AlreadySent
+                response.code() in listOf(404, 501, 502, 503, 504) -> FriendInvitationResult.Unavailable
                 else -> FriendInvitationResult.Failed
             }.also { response.errorBody()?.close() }
-        } catch (error: IOException) {
+        } catch (_: IOException) {
+            FriendInvitationResult.Unavailable
+        } catch (_: IllegalArgumentException) {
             FriendInvitationResult.Failed
         }
 }
