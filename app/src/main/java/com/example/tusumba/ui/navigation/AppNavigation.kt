@@ -16,18 +16,21 @@ import com.example.tusumba.ui.clubs.ClubsScreen
 import com.example.tusumba.ui.clubs.ClubEditScreen
 import com.example.tusumba.ui.clubs.ClubStatsScreen
 import com.example.tusumba.ui.events.EventEditScreen
+import com.example.tusumba.ui.purchases.PurchaseScreen
 import com.example.tusumba.ui.registrations.MyRegistrationsScreen
 import com.example.tusumba.ui.screens.CatalogScreen
 import com.example.tusumba.ui.screens.EventDetailScreen
 import com.example.tusumba.ui.screens.ProfileScreen
 import com.example.tusumba.ui.team.EventTeamScreen
 import com.example.tusumba.ui.team.TeamInvitationsScreen
+import com.example.tusumba.ui.tickets.TicketSettingsScreen
 import com.example.tusumba.notifications.PushDestination
 import com.example.tusumba.ui.notifications.PushNotificationSettings
 import com.example.tusumba.ui.notifications.NotificationPreferencesScreen
 import com.example.tusumba.ui.notifications.rememberPushNotificationActions
 import com.example.tusumba.ui.participants.EventParticipantsScreen
 import com.example.tusumba.ui.sales.EventSalesScreen
+import com.example.tusumba.ui.tickets.MyTicketsScreen
 import com.example.tusumba.ui.tickets.NotificationTicketScreen
 import com.example.tusumba.ui.friends.FriendsScreen
 import com.example.tusumba.data.moderation.model.ComplaintTargetType
@@ -51,6 +54,9 @@ sealed class Screen(val route: String) {
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/${Uri.encode(eventId)}"
     }
+    data object TicketPurchase : Screen("ticket_purchase/{eventId}") {
+        fun createRoute(eventId: String) = "ticket_purchase/${Uri.encode(eventId)}"
+    }
 data object EventEdit : Screen("event_edit/{eventId}") {
         fun createRoute(eventId: String) = "event_edit/${Uri.encode(eventId)}"
     }
@@ -59,6 +65,9 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     }
     data object EventTeam : Screen("event_team/{eventId}") {
         fun createRoute(eventId: String) = "event_team/${Uri.encode(eventId)}"
+    }
+    data object TicketSettings : Screen("ticket_settings/{eventId}") {
+        fun createRoute(eventId: String) = "ticket_settings/${Uri.encode(eventId)}"
     }
     data object EventSales : Screen("event_sales/{eventId}") {
         fun createRoute(eventId: String) = "event_sales/${Uri.encode(eventId)}"
@@ -71,6 +80,7 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     data object RegistrationDetail : Screen("my_registration/{registrationId}") {
         fun createRoute(id: String) = "my_registration/${Uri.encode(id)}"
     }
+    data object MyTickets : Screen("my_tickets")
     data object TicketDetail : Screen("ticket/{ticketId}") {
         fun createRoute(id: String) = "ticket/${Uri.encode(id)}"
     }
@@ -177,6 +187,9 @@ fun AppNavigation(
                 onEditClick = { eventId ->
                     navController.navigate(Screen.EventEdit.createRoute(eventId)) { launchSingleTop = true }
                 },
+                onTicketSettings = { eventId ->
+                    navController.navigate(Screen.TicketSettings.createRoute(eventId)) { launchSingleTop = true }
+                },
                 consumeEditResult = { entry.savedStateHandle.remove<Boolean>(EventEdited) == true },
                 onReport = { id, title ->
                     navController.navigate(Screen.NewComplaint.createRoute(ComplaintTargetType.event, id, title))
@@ -189,6 +202,9 @@ fun AppNavigation(
                 onTeam = { eventId ->
                     navController.navigate(Screen.EventTeam.createRoute(eventId)) { launchSingleTop = true }
                 },
+                onBuyTickets = { eventId ->
+                    navController.navigate(Screen.TicketPurchase.createRoute(eventId)) { launchSingleTop = true }
+                },
                 onParticipants = { eventId ->
                     navController.navigate(Screen.EventParticipants.createRoute(eventId)) {
                         launchSingleTop = true
@@ -199,6 +215,13 @@ fun AppNavigation(
                 },
             )
         }
+        composable(Screen.TicketPurchase.route) {
+            PurchaseScreen(
+                userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+            )
+        }
         composable(Screen.EventTeam.route) {
             EventTeamScreen(
                 user = authViewModel.user,
@@ -207,6 +230,12 @@ fun AppNavigation(
                 onTeamChanged = {
                     navController.previousBackStackEntry?.savedStateHandle?.set(EventEdited, true)
                 },
+            )
+        }
+        composable(Screen.TicketSettings.route) {
+            TicketSettingsScreen(
+                userId = authViewModel.user?.id,
+                onClose = { navController.popBackStack() },
             )
         }
         composable(Screen.TeamInvitations.route) {
@@ -253,6 +282,7 @@ fun AppNavigation(
                 onMyComplaints = { navController.navigate(Screen.MyComplaints.route) { launchSingleTop = true } },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
+                onMyTickets = { navController.navigate(Screen.MyTickets.route) { launchSingleTop = true } },
                 onNotificationPreferences = {
                     navController.navigate(Screen.NotificationPreferences.route) { launchSingleTop = true }
                 },
@@ -284,6 +314,16 @@ fun AppNavigation(
                 userId = authViewModel.user?.id,
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+            )
+        }
+        composable(Screen.MyTickets.route) {
+            MyTicketsScreen(
+                userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
+                onTicket = { id ->
+                    navController.navigate(Screen.TicketDetail.createRoute(id)) { launchSingleTop = true }
+                },
             )
         }
         composable(Screen.TicketDetail.route) {

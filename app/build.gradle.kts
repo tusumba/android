@@ -93,6 +93,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.coil.compose)
+    implementation(libs.zxing.core)
 
     // Hilt
     implementation(libs.hilt.android)

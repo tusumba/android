@@ -52,6 +52,7 @@ import com.example.tusumba.data.catalog.formatRubles
 import com.example.tusumba.data.events.canEdit
 import com.example.tusumba.data.events.model.Organizer
 import com.example.tusumba.data.events.model.TeamRole
+import com.example.tusumba.data.ticketing.canManageTicketSales
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
 import com.example.tusumba.data.ticketing.model.Visibility
 import com.example.tusumba.ui.catalog.CatalogTheme
@@ -74,7 +75,9 @@ fun EventDetailScreen(
     onEditClick: (String) -> Unit,
     consumeEditResult: () -> Boolean,
     onTeam: (String) -> Unit = {},
+    onBuyTickets: (String) -> Unit = {},
     viewModel: EventDetailViewModel = hiltViewModel(),
+    onTicketSettings: (String) -> Unit = {},
     onSales: (String) -> Unit = {},
     onReport: ((String, String) -> Unit)? = null,
 ) {
@@ -108,7 +111,9 @@ fun EventDetailScreen(
         onParticipants = onParticipants,
         onSales = onSales,
         onTeam = onTeam,
+        onBuyTickets = onBuyTickets,
         onEditClick = onEditClick,
+        onTicketSettings = onTicketSettings,
         onRetry = viewModel::refresh,
         onRetryRegistration = viewModel::refreshRegistration,
         onSave = viewModel::saveRegistration,
@@ -140,8 +145,10 @@ internal fun EventDetailScreenContent(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onEditClick: (String) -> Unit = {},
     onTeam: (String) -> Unit = {},
+    onTicketSettings: (String) -> Unit = {},
     onSales: (String) -> Unit = {},
     onReport: ((String, String) -> Unit)? = null,
+    onBuyTickets: (String) -> Unit = {},
 ) {
     CatalogTheme {
         Scaffold(
@@ -193,6 +200,11 @@ internal fun EventDetailScreenContent(
                         if (isAuthenticated && event.canEdit) {
                             OutlinedButton(onClick = { onEditClick(event.id.toString()) }) {
                                 Text(stringResource(R.string.event_edit_action))
+                            }
+                        }
+                        if (isAuthenticated && event.canManageTicketSales && !event.isFree) {
+                            OutlinedButton(onClick = { onTicketSettings(event.id.toString()) }) {
+                                Text(stringResource(R.string.ticket_settings_title))
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -284,6 +296,7 @@ internal fun EventDetailScreenContent(
                             onVisibilityChange,
                             onRetryRegistration,
                             onSignIn,
+                            onBuyTickets,
                         )
                         EventFriendsPanel(state, isAuthenticated, onSignIn, onInviteFriend)
                         if (isAuthenticated) {
@@ -306,6 +319,7 @@ private fun EventRegistrationControls(
     onVisibilityChange: (Visibility) -> Unit,
     onRetryRegistration: () -> Unit,
     onSignIn: () -> Unit,
+    onBuyTickets: (String) -> Unit,
 ) {
     OutlinedCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -316,10 +330,9 @@ private fun EventRegistrationControls(
             )
             when {
                 !state.event.isFree || state.saveError == EventRegistrationError.Paid -> {
-                    Button(onClick = {}, enabled = false) {
+                    Button(onClick = { onBuyTickets(state.event.id.toString()) }) {
                         Text(stringResource(R.string.event_buy_ticket))
                     }
-                    Text(stringResource(R.string.event_purchase_unavailable))
                 }
                 state.saveError == EventRegistrationError.Unavailable ->
                     Text(stringResource(R.string.event_detail_unavailable))

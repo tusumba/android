@@ -20,6 +20,7 @@ FRIENDS = (
 )
 APP_DEMO_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test_access_token"
 VISIBILITIES = ("public", "friends_only", "anonymous")
+TICKET_SALES_EVENT = "9f1e6a52-3c4b-4d7e-8a10-000000000002"
 
 
 def demo_events():
@@ -57,12 +58,19 @@ def demo_events():
 
 
 class StubServer(ThreadingHTTPServer):
-    def __init__(self, address, *, scenario="success", delay=0.35, registered=False):
+    def __init__(self, address, *, scenario="success", delay=0.35, registered=False, ticket_sales=False):
         super().__init__(address, Handler)
         self.scenario = scenario
         self.delay = delay
         self.events = demo_events()
         self.registrations = {}
+        self.ticket_sales = ticket_sales
+        self.ticket_settings = {}
+        if ticket_sales:
+            self.ticket_settings[TICKET_SALES_EVENT] = {
+                "event_id": TICKET_SALES_EVENT, "price": self.events[TICKET_SALES_EVENT]["price"],
+                "quantity": 10, "available": 7, "sales_open": True,
+            }
         self.lock = threading.Lock()
         if registered:
             event_id = "9f1e6a52-3c4b-4d7e-8a10-000000000004"
@@ -160,7 +168,19 @@ class Handler(BaseHTTPRequestHandler):
             if event is None:
                 return
             if len(parts) == 3:
+                if self.server.ticket_sales and self.user() == DEMO_USER:
+                    event = {**event, "my_role": "owner"}
                 self.respond(200, event)
+                return
+            if parts[3] == "ticket-settings" and self.server.ticket_sales:
+                if self.require_user() is None:
+                    return
+                with self.server.lock:
+                    settings = self.server.ticket_settings.get(event["id"])
+                if settings is None:
+                    self.error(404, "ticket_settings_not_found", "Продажа билетов не настроена.")
+                else:
+                    self.respond(200, settings)
                 return
             if parts[3] not in ("friends-going", "participants"):
                 self.error(404, "not_found", "Путь не поддерживается заглушкой.")
@@ -217,7 +237,55 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def do_PUT(self):
-        self.change_registration(cancel=False)
+        parts = urlsplit(self.path).path.strip("/").split("/")
+        if self.server.ticket_sales and len(parts) == 4 and parts[:2] == ["v1", "events"] and parts[3] == "ticket-settings":
+            self.update_ticket_settings(parts[2])
+        else:
+            self.change_registration(cancel=False)
+
+    def update_ticket_settings(self, event_id):
+        user = self.require_user()
+        if user is None:
+            return
+        time.sleep(self.server.delay)
+        if user != DEMO_USER or self.server.scenario == "ticket-forbidden":
+            self.error(403, "forbidden", "У вас нет прав на настройку билетов.")
+            return
+        event = self.get_event(event_id)
+        if event is None:
+            return
+        if event["is_free"]:
+            self.error(409, "event_is_free", "Для бесплатного мероприятия настройка продажи не требуется.")
+            return
+        if self.server.scenario in ("error", "ticket-save-error"):
+            self.error(503, "service_unavailable", "Временная ошибка сервера.")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 16384:
+                raise ValueError()
+            body = json.loads(self.rfile.read(length))
+            price, quantity, sales_open = body["price"], body["quantity"], body["sales_open"]
+            if (price["currency"] != "RUB" or type(price["amount"]) is not int
+                    or price["amount"] < 0 or type(quantity) is not int or quantity <= 0
+                    or type(sales_open) is not bool):
+                raise ValueError()
+        except (ValueError, KeyError, TypeError):
+            self.error(422, "validation_error", "Проверьте введённые данные.")
+            return
+        with self.server.lock:
+            previous = self.server.ticket_settings.get(event_id)
+            sold = previous["quantity"] - previous["available"] if previous else 0
+            if quantity >= sold:
+                settings = {
+                    "event_id": event_id, "price": {"amount": price["amount"], "currency": "RUB"},
+                    "quantity": quantity, "available": quantity - sold, "sales_open": sales_open,
+                }
+                self.server.ticket_settings[event_id] = settings
+        if quantity < sold:
+            self.error(409, "quantity_below_sold", "Нельзя уменьшить количество билетов ниже уже проданного.")
+        else:
+            self.respond(200, settings)
 
     def do_DELETE(self):
         self.change_registration(cancel=True)
@@ -277,12 +345,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--delay", type=float, default=0.35)
-    parser.add_argument("--scenario", choices=("success", "error", "unavailable", "closed", "registration-error", "unauthorized"), default="success")
+    parser.add_argument("--scenario", choices=("success", "error", "unavailable", "closed", "registration-error",
+                                               "unauthorized", "ticket-forbidden", "ticket-save-error"), default="success")
     parser.add_argument("--registered", action="store_true", help="Предварительно записать demo на научный лекторий анонимно")
+    parser.add_argument("--ticket-sales", action="store_true", help="Настройка билетов, demo — владелец, продано 3 из 10")
     args = parser.parse_args()
     if args.delay < 0:
         parser.error("Задержка не может быть отрицательной")
-    with StubServer(("127.0.0.1", args.port), scenario=args.scenario, delay=args.delay, registered=args.registered) as server:
+    with StubServer(("127.0.0.1", args.port), scenario=args.scenario, delay=args.delay,
+                    registered=args.registered, ticket_sales=args.ticket_sales) as server:
         print("Events/Ticketing stub: http://127.0.0.1:" + str(args.port), flush=True)
         try:
             server.serve_forever()
