@@ -40,6 +40,7 @@ sealed interface EventDetailContent {
         val accountId: String? = null,
         val organizerName: String? = null,
         val friends: List<EventFriend> = emptyList(),
+        val friendsLoadFailed: Boolean = false,
         val invitingFriend: Boolean = false,
         val friendInvitationResult: FriendInvitationResult? = null,
         val registration: Registration? = null,
@@ -189,14 +190,14 @@ constructor(
         if (current.accountId == null) return
         friendsJob =
             viewModelScope.launch {
-                val friends =
-                    try {
-                        eventFriends.getFriends(current.event.id)
-                    } catch (_: IOException) {
-                        emptyList()
-                    }
-                currentCoroutineContext().ensureActive()
-                updateLoaded { it.copy(friends = friends) }
+                try {
+                    val friends = eventFriends.getFriends(current.event.id)
+                    currentCoroutineContext().ensureActive()
+                    updateLoaded { it.copy(friends = friends, friendsLoadFailed = false) }
+                } catch (_: IOException) {
+                    currentCoroutineContext().ensureActive()
+                    updateLoaded { it.copy(friends = emptyList(), friendsLoadFailed = true) }
+                }
             }
     }
 

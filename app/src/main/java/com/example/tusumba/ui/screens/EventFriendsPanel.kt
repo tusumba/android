@@ -68,7 +68,9 @@ internal fun EventFriendsPanel(
                     state.friends.mapNotNull { friend ->
                         friend.status?.let { friend.nickname to it }
                     }
-                if (attending.isEmpty()) {
+                if (state.friendsLoadFailed) {
+                    Text(stringResource(R.string.event_friends_load_error))
+                } else if (attending.isEmpty()) {
                     Text(stringResource(R.string.event_friends_empty))
                 } else {
                     attending.forEach { (nickname, status) ->
