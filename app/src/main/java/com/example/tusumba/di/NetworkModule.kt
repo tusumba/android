@@ -7,6 +7,7 @@ import com.example.tusumba.data.network.OffsetDateTimeSerializer
 import com.example.tusumba.data.network.TokenAuthenticator
 import com.example.tusumba.data.network.UUIDSerializer
 import com.example.tusumba.data.network.UriSerializer
+import com.example.tusumba.data.ticketing.api.SalesApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -81,4 +82,8 @@ object NetworkModule {
     fun provideAuthApi(retrofit: Retrofit): com.example.tusumba.data.identity.api.DefaultApi {
         return retrofit.create(com.example.tusumba.data.identity.api.DefaultApi::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideSalesApi(retrofit: Retrofit): SalesApi = retrofit.create(SalesApi::class.java)
 }

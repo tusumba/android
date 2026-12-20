@@ -76,6 +76,8 @@ fun EventDetailScreen(
     onTeam: (String) -> Unit = {},
     onBuyTickets: (String) -> Unit = {},
     viewModel: EventDetailViewModel = hiltViewModel(),
+    onSales: (String) -> Unit = {},
+    onReport: ((String, String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
@@ -105,6 +107,7 @@ fun EventDetailScreen(
         onSignIn = onSignIn,
         onMyRegistrations = onMyRegistrations,
         onParticipants = onParticipants,
+        onSales = onSales,
         onTeam = onTeam,
         onBuyTickets = onBuyTickets,
         onEditClick = onEditClick,
@@ -117,6 +120,7 @@ fun EventDetailScreen(
             if (!openEventMap(context, address)) scope.launch { snackbar.showSnackbar(mapsError) }
         },
         snackbar = snackbar,
+        onReport = onReport,
     )
 }
 
@@ -138,6 +142,8 @@ internal fun EventDetailScreenContent(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onEditClick: (String) -> Unit = {},
     onTeam: (String) -> Unit = {},
+    onSales: (String) -> Unit = {},
+    onReport: ((String, String) -> Unit)? = null,
     onBuyTickets: (String) -> Unit = {},
 ) {
     CatalogTheme {
@@ -221,6 +227,11 @@ internal fun EventDetailScreenContent(
                         }
                         HorizontalDivider()
                         Text(event.description, style = MaterialTheme.typography.bodyLarge)
+                        if (onReport != null) {
+                            TextButton(onClick = { onReport(event.id.toString(), event.title) }) {
+                                Text(stringResource(R.string.complaints_report))
+                            }
+                        }
                         if (
                             isAuthenticated &&
                                 (event.myRole == TeamRole.owner || event.myRole == TeamRole.admin)
@@ -238,6 +249,11 @@ internal fun EventDetailScreenContent(
                                 }
                                 OutlinedButton(onClick = { onParticipants(event.id.toString()) }) {
                                     Text(stringResource(R.string.event_participants_title))
+                                }
+                                if (!event.isFree) {
+                                    OutlinedButton(onClick = { onSales(event.id.toString()) }) {
+                                        Text(stringResource(R.string.event_sales_title))
+                                    }
                                 }
                             }
                         }
