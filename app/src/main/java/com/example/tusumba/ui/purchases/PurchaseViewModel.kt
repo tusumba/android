@@ -216,6 +216,12 @@ constructor(
                 failure?.code == "sales_closed" || failure?.code == "event_is_free" ->
                     R.string.ticket_purchase_closed
                 failure?.code == "purchase_not_found" -> R.string.ticket_purchase_not_found
+                failure?.code == "ticket_settings_not_found" -> R.string.ticket_purchase_not_configured
+                failure?.code == "event_not_found" -> R.string.ticket_purchase_event_unavailable
+                failure?.code == "payment_provider_error" -> R.string.ticket_purchase_payment_error
+                failure?.status == 502 && fallback == R.string.ticket_purchase_create_error ->
+                    R.string.ticket_purchase_payment_error
+                failure != null && failure.status >= 500 -> R.string.ticket_purchase_service_error
                 else -> fallback
             }
         mutableState.update { it.copy(error = message) }

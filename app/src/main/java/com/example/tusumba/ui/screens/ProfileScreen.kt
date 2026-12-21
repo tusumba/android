@@ -43,9 +43,12 @@ fun ProfileScreen(
     onMyComplaints: (() -> Unit)? = null,
     onMyTickets: (() -> Unit)? = null,
     onModeration: (() -> Unit)? = null,
+    onMyObjects: (() -> Unit)? = null,
+    bottomBar: @Composable () -> Unit = {},
 ) {
     BackHandler(enabled = isSigningOut) {}
     Scaffold(
+        bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
@@ -114,6 +117,7 @@ fun ProfileScreen(
                     if (onMyTickets != null) add(ProfileAction(stringResource(R.string.my_tickets_title), Icons.Default.Star, onMyTickets))
                     if (onTeamInvitations != null) add(ProfileAction(stringResource(R.string.team_my_invites), Icons.Default.Email, onTeamInvitations))
                     if (onMyApplications != null) add(ProfileAction("Мои заявки", Icons.Default.List, onMyApplications))
+                    if (onMyObjects != null) add(ProfileAction("Мои секции и мероприятия", Icons.Default.List, onMyObjects))
                     if (onFriends != null) add(ProfileAction(stringResource(R.string.friends_title), Icons.Default.Person, onFriends))
                     if (onNotificationPreferences != null) add(ProfileAction(stringResource(R.string.notification_preferences_title), Icons.Default.Settings, onNotificationPreferences))
                     if (onMyComplaints != null) add(ProfileAction(stringResource(R.string.complaints_title), Icons.Default.Warning, onMyComplaints))

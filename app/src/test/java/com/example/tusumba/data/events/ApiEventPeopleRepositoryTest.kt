@@ -3,7 +3,8 @@ package com.example.tusumba.data.events
 import com.example.tusumba.data.events.model.Organizer
 import com.example.tusumba.data.ticketing.model.RegistrationSource
 import com.example.tusumba.data.ticketing.model.RegistrationStatus
-import com.example.tusumba.di.EventPeopleModule
+import com.example.tusumba.data.identity.api.DefaultApi
+import com.example.tusumba.data.ticketing.api.ParticipantsApi
 import com.example.tusumba.di.NetworkModule
 import java.io.IOException
 import java.util.UUID
@@ -45,7 +46,10 @@ class ApiEventPeopleRepositoryTest {
                     NetworkModule.provideJson().asConverterFactory("application/json".toMediaType())
                 )
                 .build()
-        repository = EventPeopleModule.providePeopleRepository(retrofit)
+        repository = ApiEventPeopleRepository(
+            retrofit.create(DefaultApi::class.java),
+            retrofit.create(ParticipantsApi::class.java),
+        )
     }
 
     @After

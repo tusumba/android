@@ -20,6 +20,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tusumba.data.moderation.model.*
 import com.example.tusumba.data.applications.OrganizerClub
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,7 +126,7 @@ internal fun ApplicationFormContent(
     val event = form.type == ApplicationType.event
     val prefix = if (event) "event" else "club_page"
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Тип заявки", style = MaterialTheme.typography.titleMedium)
+        ApplicationSection("Тип заявки") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = event, onClick = { onChange(form.copy(type = ApplicationType.event)) },
                 enabled = !busy, label = { Text("Мероприятие") })
@@ -131,12 +134,16 @@ internal fun ApplicationFormContent(
                 enabled = !busy, label = { Text("Страница секции") })
         }
         Text("Поля со звёздочкой обязательны. После отправки заявка поступит модератору.")
+        }
+        ApplicationSection("Основная информация") {
         ApplicationField("Название *", form.title, errors["$prefix.${if (event) "title" else "name"}"], busy) { onChange(form.copy(title = it)) }
         ApplicationField("Описание *", form.description, errors["$prefix.description"], busy, multiline = true) { onChange(form.copy(description = it)) }
+        }
+        ApplicationSection(if (event) "Детали мероприятия" else "Контакты и расписание") {
         if (event) {
             OrganizerClubSelector(form.clubId, clubs, clubsLoading, clubsLoaded, clubsError, errors["club_id"], busy,
                 onReloadClubs, { onChange(form.copy(clubId = it)) })
-            ApplicationField("Дата * (ГГГГ-ММ-ДД)", form.date, errors["event.date"], busy) { onChange(form.copy(date = it)) }
+            ApplicationDateField(form.date, errors["event.date"], busy) { onChange(form.copy(date = it)) }
             ApplicationField("Место проведения *", form.place, errors["event.place_address"], busy) { onChange(form.copy(place = it)) }
             Row {
                 Checkbox(checked = form.free, onCheckedChange = { onChange(form.copy(free = it)) }, enabled = !busy)
@@ -150,6 +157,7 @@ internal fun ApplicationFormContent(
             ApplicationField("Telegram", form.telegram, errors["club_page.contacts.telegram"], busy) { onChange(form.copy(telegram = it)) }
             ApplicationField("Email", form.email, errors["club_page.contacts.email"], busy, keyboard = KeyboardType.Email) { onChange(form.copy(email = it)) }
         }
+        }
         val visibleFields = setOf("club_id", "$prefix.${if (event) "title" else "name"}", "$prefix.description",
             "event.date", "event.place_address", "event.price", "event.price.amount", "club_page.meeting_place",
             "club_page.schedule", "club_page.contacts.telegram", "club_page.contacts.email")
@@ -158,6 +166,47 @@ internal fun ApplicationFormContent(
         Button(onClick = onSubmit, enabled = !busy && canSubmit, modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "Отправка…" else "Отправить на проверку")
         }
+    }
+}
+
+@Composable
+private fun ApplicationSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            content()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ApplicationDateField(value: String, error: String?, busy: Boolean, onChange: (String) -> Unit) {
+    var showCalendar by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { showCalendar = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(if (value.isBlank()) "Выбрать дату *" else "Дата: $value")
+    }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (showCalendar) {
+        val initial = remember(value) { runCatching { LocalDate.parse(value) }.getOrNull()?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli() }
+        val picker = rememberDatePickerState(initialSelectedDateMillis = initial)
+        DatePickerDialog(
+            onDismissRequest = { showCalendar = false },
+            confirmButton = {
+                TextButton(enabled = picker.selectedDateMillis != null, onClick = {
+                    picker.selectedDateMillis?.let {
+                        onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
+                    }
+                    showCalendar = false
+                }) { Text("Выбрать") }
+            },
+            dismissButton = { TextButton(onClick = { showCalendar = false }) { Text("Отмена") } },
+        ) { DatePicker(state = picker) }
     }
 }
 
@@ -222,9 +271,8 @@ internal fun ApplicationStatus.label(): String = when (this) {
 
 @Composable
 internal fun ApplicationDetails(application: Application, onObject: (String, Boolean) -> Unit, moderator: Boolean = false) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    ApplicationSection(application.title()) {
         if (moderator) Text("Автор: ${application.authorUserId}")
-        Text(application.title(), style = MaterialTheme.typography.headlineSmall)
         StatusBadge(application.status.label(), when (application.status) { ApplicationStatus.approved -> StatusTone.Positive; ApplicationStatus.rejected -> StatusTone.Negative; else -> StatusTone.Attention })
         Text("Подана: ${application.createdAt.toLocalDate()}")
         if (application.type == ApplicationType.event) {

@@ -37,7 +37,22 @@ class ApplicationScreenTest {
         compose.onNodeWithText("Дата в прошлом").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Страница секции").performScrollTo().performClick()
         compose.onNodeWithText("Расписание").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Дата * (ГГГГ-ММ-ДД)").assertDoesNotExist()
+        compose.onNodeWithText("Выбрать дату *").assertDoesNotExist()
+    }
+
+    @Test fun calendarUpdatesApplicationDate() {
+        compose.setContent {
+            var form by remember { mutableStateOf(ApplicationForm(date = "2027-01-10")) }
+            MaterialTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    ApplicationFormContent(form, emptyMap(), false, { form = it }, {})
+                }
+            }
+        }
+        compose.onNodeWithText("Дата: 2027-01-10").performScrollTo().performClick()
+        compose.onNodeWithText("15", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Выбрать").performClick()
+        compose.onNodeWithText("Дата: 2027-01-15").assertExists()
     }
 
     @Test fun rejectionDisplaysCommentAndCannotOpenObject() {

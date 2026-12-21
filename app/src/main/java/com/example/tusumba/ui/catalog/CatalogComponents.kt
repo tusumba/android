@@ -73,6 +73,8 @@ internal fun CatalogHeader(onProfileClick: () -> Unit, isAuthenticated: Boolean)
     }
 }
 
+internal enum class CatalogTab { Events, Clubs, Friends, Profile }
+
 @Composable
 internal fun CatalogNavigation(
     onProfileClick: () -> Unit,
@@ -80,6 +82,7 @@ internal fun CatalogNavigation(
     onEventsClick: () -> Unit = {},
     clubsSelected: Boolean = false,
     onFriendsClick: (() -> Unit)? = null,
+    selectedTab: CatalogTab = if (clubsSelected) CatalogTab.Clubs else CatalogTab.Events,
 ) {
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -89,27 +92,27 @@ internal fun CatalogNavigation(
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) {
             NavigationBarItem(
-                selected = !clubsSelected,
+                selected = selectedTab == CatalogTab.Events,
                 onClick = onEventsClick,
                 icon = { Icon(Icons.Outlined.DateRange, null) },
                 label = { Text(stringResource(R.string.catalog_nav_events)) },
             )
             NavigationBarItem(
-                selected = clubsSelected,
+                selected = selectedTab == CatalogTab.Clubs,
                 onClick = { onClubsClick?.invoke() },
                 enabled = onClubsClick != null,
                 icon = { Icon(Icons.Outlined.Menu, null) },
                 label = { Text(stringResource(R.string.catalog_nav_clubs)) },
             )
             NavigationBarItem(
-                selected = false,
+                selected = selectedTab == CatalogTab.Friends,
                 onClick = { onFriendsClick?.invoke() },
                 enabled = onFriendsClick != null,
                 icon = { Icon(Icons.Outlined.FavoriteBorder, null) },
                 label = { Text(stringResource(R.string.catalog_nav_friends)) },
             )
             NavigationBarItem(
-                selected = false,
+                selected = selectedTab == CatalogTab.Profile,
                 onClick = onProfileClick,
                 icon = { Icon(Icons.Outlined.Person, null) },
                 label = { Text(stringResource(R.string.catalog_nav_profile)) },

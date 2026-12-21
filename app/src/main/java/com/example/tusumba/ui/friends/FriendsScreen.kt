@@ -71,6 +71,7 @@ fun FriendsScreen(
     onBackClick: () -> Unit,
     onSignIn: () -> Unit,
     viewModel: FriendsViewModel = hiltViewModel(),
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
@@ -85,7 +86,7 @@ fun FriendsScreen(
     key(userId) {
         FriendsScreenContent(visible, onBackClick, onSignIn, viewModel::selectTab, viewModel::setQuery,
             viewModel::refresh, viewModel::loadMore, viewModel::send, viewModel::accept, viewModel::decline,
-            viewModel::clearMessage)
+            viewModel::clearMessage, bottomBar)
     }
 }
 
@@ -103,10 +104,12 @@ internal fun FriendsScreenContent(
     onAccept: (UUID) -> Unit,
     onDecline: (UUID) -> Unit,
     onClearMessage: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val signedIn = state.userId != null && !state.signInRequired
     CatalogTheme {
         Scaffold(
+            bottomBar = bottomBar,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 TopAppBar(

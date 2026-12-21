@@ -9,11 +9,15 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +38,10 @@ fun ModerationScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var complaints by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.decisionMessage) {
+        if (state.decisionMessage != null) listState.animateScrollToItem(0)
+    }
     fun back() {
         if (selected != null) {
             selected = null
@@ -50,7 +58,7 @@ fun ModerationScreen(
             navigationIcon = { NavigationButton({ back() }) },
             windowInsets = WindowInsets(0, 0, 0, 0))
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(),
+        LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), state = listState,
             contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (selected == null) item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -92,6 +100,13 @@ fun ModerationScreen(
                 }
                 item { TextButton(onClick = { viewModel.queue(complaints) }, enabled = !state.loading) { Text("Обновить очередь") } }
             } else if (complaints) {
+                state.decisionMessage?.let { message -> item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.primary)
+                        Button(onClick = { back() }) { Text("К очереди жалоб") }
+                    }
+                } }
                 state.report?.let { report ->
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

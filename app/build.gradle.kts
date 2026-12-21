@@ -249,3 +249,11 @@ tasks.register<GenerateTask>("openApiGenerateTicketing") {
 tasks.named("preBuild") {
     dependsOn("openApiGenerateNotifications", "openApiGenerateEvents", "openApiGenerateModeration", "openApiGenerateIdentity", "openApiGenerateTicketing")
 }
+
+// Hilt's component compilation must resolve the current Kotlin application class.
+// Avoid stale incremental Java compilation state on Windows.
+tasks.withType<JavaCompile>().configureEach {
+    if (name.startsWith("hiltJavaCompile")) {
+        options.isIncremental = false
+    }
+}

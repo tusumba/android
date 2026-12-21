@@ -39,6 +39,7 @@ interface EventPeopleRepository {
 class ApiEventPeopleRepository(
     private val identityApi: IdentityApi,
     private val participantsApi: ParticipantsApi,
+    private val availableNames: AvailableUserNames? = null,
 ) : EventPeopleRepository {
     override suspend fun getOrganizerName(organizer: Organizer): String? =
         when (organizer.type) {
@@ -75,7 +76,7 @@ class ApiEventPeopleRepository(
             page++
         }
 
-        return coroutineScope {
+        val rows = coroutineScope {
             val permits = Semaphore(3)
             participants.values.map { participant ->
                 async {
@@ -90,6 +91,13 @@ class ApiEventPeopleRepository(
                     )
                 }
             }.awaitAll()
+        }
+        val missing = rows.filter { !it.isAnonymous && it.nickname == null }
+            .mapNotNull { participants[it.registrationId]?.userId }.toSet()
+        val fallback = availableNames?.find(missing).orEmpty()
+        return rows.map { row ->
+            val id = participants[row.registrationId]?.userId
+            if (!row.isAnonymous && row.nickname == null) row.copy(nickname = id?.let(fallback::get)) else row
         }
     }
 

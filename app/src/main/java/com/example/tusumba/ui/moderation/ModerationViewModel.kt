@@ -26,6 +26,7 @@ internal data class ModerationState(
     val loading: Boolean = false,
     val error: String? = null,
     val comment: String = "",
+    val decisionMessage: String? = null,
 )
 
 @HiltViewModel
@@ -87,7 +88,16 @@ class ModerationViewModel @Inject constructor(retrofit: Retrofit) : ViewModel() 
                 val id = current.report?.id ?: throw IOException("Жалоба недоступна.")
                 val result = body(reports.decideComplaint(id, ComplaintDecisionRequest(
                     ComplaintDecisionRequest.Decision.valueOf(decision), comment)))
-                mutable.value = current.copy(report = result.copy(targetSnapshot = current.report.targetSnapshot), loading = false, comment = "")
+                mutable.value = current.copy(
+                    report = result.copy(targetSnapshot = current.report.targetSnapshot),
+                    loading = false,
+                    comment = "",
+                    decisionMessage = when (decision) {
+                        "confirm" -> "Жалоба подтверждена."
+                        "reject" -> "Жалоба отклонена."
+                        else -> "Жалоба отправлена на дополнительную проверку."
+                    },
+                )
             } else {
                 val id = current.application?.id ?: throw IOException("Заявка недоступна.")
                 val result = body(apps.decideApplication(id, ApplicationDecisionRequest(
