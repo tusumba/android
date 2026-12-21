@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -74,7 +75,7 @@ class ComplaintsScreenTest {
 
     @Test fun sendingDisablesReasonCommentSubmissionCancellationAndBack() {
         show(ComplaintsContent.Form(ComplaintTargetType.event, sending = true))
-        compose.onNodeWithText("Назад").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Назад").assertIsNotEnabled()
         scrollToTag("complaint_reason_fraud")
         compose.onNodeWithTag("complaint_reason_fraud").assertIsNotEnabled()
         scrollToTag("complaint_comment")

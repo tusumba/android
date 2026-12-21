@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -41,7 +42,7 @@ class ClubEditScreenTest {
         compose.onNodeWithTag("club_edit_form").performScrollToNode(hasText("Расписание встреч"))
         compose.onNodeWithTag("club_edit_schedule").performTextReplacement("Суббота, 12:00")
         assertEquals("Суббота, 12:00", state.value.draft.schedule)
-        compose.onNodeWithText("Отмена").performClick()
+        compose.onNodeWithContentDescription("Закрыть").performClick()
         assertTrue(cancelled)
         assertEquals(0, saves)
     }
@@ -72,7 +73,7 @@ class ClubEditScreenTest {
     fun savingDisablesCancelAndRepeatedSave() {
         show(ClubEditContent.Editing(club, draft = ClubEditDraft.from(club).copy(schedule = "Новое"), saving = true))
         compose.onNodeWithTag("club_edit_save").assertIsNotEnabled()
-        compose.onNodeWithText("Отмена").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Закрыть").assertIsNotEnabled()
     }
 
     @Test
