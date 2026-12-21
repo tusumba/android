@@ -55,20 +55,19 @@ internal fun EventFriendsPanel(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (!isAuthenticated) {
-                TextButton(onClick = onSignIn) {
+                OutlinedButton(onClick = onSignIn) {
                     Text(stringResource(R.string.event_friend_sign_in))
                 }
             } else {
-                Text(
-                    stringResource(R.string.event_friends_demo),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 val attending =
                     state.friends.mapNotNull { friend ->
                         friend.status?.let { friend.nickname to it }
                     }
-                if (attending.isEmpty()) {
+                if (state.friendsLoadFailed) {
+                    Text(stringResource(R.string.event_friends_load_error))
+                } else if (state.friendStatusesUnavailable) {
+                    Text(stringResource(R.string.event_friend_statuses_unavailable))
+                } else if (attending.isEmpty()) {
                     Text(stringResource(R.string.event_friends_empty))
                 } else {
                     attending.forEach { (nickname, status) ->
@@ -94,12 +93,13 @@ internal fun EventFriendsPanel(
                             FriendInvitationResult.AlreadySent ->
                                 R.string.event_friend_invitation_duplicate
                             FriendInvitationResult.Failed -> R.string.event_friend_invitation_error
+                            FriendInvitationResult.Unavailable -> R.string.event_friend_invitation_unavailable
                         }
                     Text(
                         stringResource(message),
                         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color =
-                            if (result == FriendInvitationResult.Failed)
+                            if (result == FriendInvitationResult.Failed || result == FriendInvitationResult.Unavailable)
                                 MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurface,
                     )

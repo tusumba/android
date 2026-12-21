@@ -1,5 +1,10 @@
 package com.example.tusumba.ui.registrations
 
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,7 +119,7 @@ internal fun MyRegistrationsScreenContent(
                             Modifier.semantics { heading() },
                         )
                     },
-                    navigationIcon = { TextButton(onBackClick) { Text(stringResource(R.string.auth_back)) } },
+                    navigationIcon = { NavigationButton(onBackClick) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
@@ -261,17 +266,7 @@ private fun RegistrationCard(
 
 @Composable
 private fun RegistrationBadge(@StringRes label: Int) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            text = stringResource(label),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
-    }
+    StatusBadge(stringResource(label), StatusTone.Attention)
 }
 
 @Composable

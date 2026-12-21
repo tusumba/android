@@ -1,5 +1,9 @@
 package com.example.tusumba.ui.catalog
 
+import com.example.tusumba.ui.components.ContentCover
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -44,7 +48,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun CatalogHeader(onProfileClick: () -> Unit) {
+internal fun CatalogHeader(onProfileClick: () -> Unit, isAuthenticated: Boolean) {
     Surface {
         Column {
             Row(
@@ -58,8 +62,10 @@ internal fun CatalogHeader(onProfileClick: () -> Unit) {
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                OutlinedButton(onProfileClick, shape = RoundedCornerShape(12.dp)) {
-                    Text(stringResource(R.string.catalog_sign_in), fontSize = 12.sp)
+                if (!isAuthenticated) {
+                    OutlinedButton(onProfileClick, shape = RoundedCornerShape(12.dp)) {
+                        Text(stringResource(R.string.catalog_sign_in), fontSize = 16.sp)
+                    }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -67,12 +73,16 @@ internal fun CatalogHeader(onProfileClick: () -> Unit) {
     }
 }
 
+internal enum class CatalogTab { Events, Clubs, Friends, Profile }
+
 @Composable
 internal fun CatalogNavigation(
     onProfileClick: () -> Unit,
     onClubsClick: (() -> Unit)? = null,
     onEventsClick: () -> Unit = {},
     clubsSelected: Boolean = false,
+    onFriendsClick: (() -> Unit)? = null,
+    selectedTab: CatalogTab = if (clubsSelected) CatalogTab.Clubs else CatalogTab.Events,
 ) {
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -82,27 +92,27 @@ internal fun CatalogNavigation(
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) {
             NavigationBarItem(
-                selected = !clubsSelected,
+                selected = selectedTab == CatalogTab.Events,
                 onClick = onEventsClick,
                 icon = { Icon(Icons.Outlined.DateRange, null) },
                 label = { Text(stringResource(R.string.catalog_nav_events)) },
             )
             NavigationBarItem(
-                selected = clubsSelected,
+                selected = selectedTab == CatalogTab.Clubs,
                 onClick = { onClubsClick?.invoke() },
                 enabled = onClubsClick != null,
                 icon = { Icon(Icons.Outlined.Menu, null) },
                 label = { Text(stringResource(R.string.catalog_nav_clubs)) },
             )
             NavigationBarItem(
-                selected = false,
-                onClick = {},
-                enabled = false,
+                selected = selectedTab == CatalogTab.Friends,
+                onClick = { onFriendsClick?.invoke() },
+                enabled = onFriendsClick != null,
                 icon = { Icon(Icons.Outlined.FavoriteBorder, null) },
                 label = { Text(stringResource(R.string.catalog_nav_friends)) },
             )
             NavigationBarItem(
-                selected = false,
+                selected = selectedTab == CatalogTab.Profile,
                 onClick = onProfileClick,
                 icon = { Icon(Icons.Outlined.Person, null) },
                 label = { Text(stringResource(R.string.catalog_nav_profile)) },
@@ -149,7 +159,7 @@ internal fun CatalogBody(
                             (content as? CatalogContent.Events)?.total ?: 0,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                     )
                 }
             }
@@ -265,25 +275,35 @@ internal fun CatalogBody(
 internal fun CatalogEventCard(event: CatalogEvent, onEventClick: (String) -> Unit) {
     val formatter = remember { DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ru")) }
     OutlinedCard(
-        Modifier.fillMaxWidth().testTag("event_${event.id}"),
+        onClick = { onEventClick(event.id) },
+        modifier = Modifier.fillMaxWidth().testTag("event_${event.id}"),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        EventCover()
+        ContentCover(
+            photoUrl = event.photoUrl,
+            version = event.id,
+            preview = null,
+            icon = Icons.Outlined.DateRange,
+            defaultDescription = R.string.catalog_cover,
+            photoDescription = R.string.catalog_cover,
+            tagPrefix = "catalog_event_${event.id}",
+        )
         Column(Modifier.padding(start = 15.dp, end = 15.dp, top = 16.dp, bottom = 17.dp)) {
-            Text(
-                stringResource(event.status.labelResource()).uppercase(Locale.forLanguageTag("ru")),
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.6.sp,
+            StatusBadge(
+                stringResource(event.status.labelResource()),
+                when (event.status) {
+                    EventStatus.CONFIRMED, EventStatus.HELD -> StatusTone.Positive
+                    EventStatus.NOT_HELD -> StatusTone.Negative
+                    EventStatus.NOT_CONFIRMED -> StatusTone.Attention
+                },
             )
             Spacer(Modifier.height(7.dp))
             Text(
                 event.title,
                 Modifier.heightIn(min = 40.dp),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             EventMetadata(Icons.Outlined.DateRange, event.date.format(formatter))
@@ -298,11 +318,11 @@ internal fun CatalogEventCard(event: CatalogEvent, onEventClick: (String) -> Uni
                     if (event.isFree || event.price == null) stringResource(R.string.catalog_free)
                     else stringResource(R.string.catalog_price, event.price.formatRubles()),
                     Modifier.weight(1f),
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 OutlinedButton({ onEventClick(event.id) }, shape = RoundedCornerShape(11.dp)) {
-                    Text(stringResource(R.string.catalog_details), fontSize = 13.sp)
+                    Text(stringResource(R.string.catalog_details), fontSize = 16.sp)
                 }
             }
         }
@@ -353,7 +373,7 @@ private fun EventCover() {
             Text(
                 stringResource(R.string.catalog_event_tag),
                 Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                fontSize = 11.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -366,11 +386,11 @@ private fun EventMetadata(icon: ImageVector, text: String) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             text,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp,
+            fontSize = 14.sp,
             lineHeight = 21.sp,
         )
     }

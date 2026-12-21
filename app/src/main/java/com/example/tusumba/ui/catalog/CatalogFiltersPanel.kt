@@ -44,8 +44,8 @@ internal fun CatalogFiltersPanel(
         Text(
             stringResource(R.string.catalog_kicker),
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp,
-            letterSpacing = 1.5.sp,
+            fontSize = 14.sp,
+            letterSpacing = 0.3.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(

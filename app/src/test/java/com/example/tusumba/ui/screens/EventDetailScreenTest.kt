@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -60,7 +61,7 @@ class EventDetailScreenTest {
         compose.onNodeWithText(event.title).assertIsDisplayed()
         compose.onNodeWithText("Бесплатно").assertIsDisplayed()
         compose.onNodeWithText("Организатор: Научный клуб").assertIsDisplayed()
-        compose.onNodeWithText(event.description).assertIsDisplayed()
+        compose.onNodeWithText(event.description).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("event_open_map").performScrollTo().performClick()
         assertEquals(event.placeAddress, address)
     }
@@ -69,7 +70,7 @@ class EventDetailScreenTest {
     fun editorCanOpenTheFormForThisEvent() {
         var opened: String? = null
         show(loaded.copy(event = event.copy(myRole = TeamRole.editor)), onEdit = { opened = it })
-        compose.onNodeWithText("Редактировать").performClick()
+        compose.onNodeWithText("Редактировать").performScrollTo().performClick()
         assertEquals(event.id.toString(), opened)
     }
 
@@ -353,9 +354,10 @@ class EventDetailScreenTest {
         }
         val messages =
             listOf(
-                "Демо-приглашение сохранено.",
+                "Приглашение отправлено.",
                 "Приглашение уже отправлено.",
                 "Не удалось отправить приглашение. Попробуйте позже.",
+                "Сервис приглашений или мероприятие сейчас недоступны. Попробуйте позже.",
             )
         for (message in messages) {
             compose.onNodeWithText("Пригласить друга").performScrollTo().performClick()
@@ -392,7 +394,7 @@ class EventDetailScreenTest {
         var back = false
         show(EventDetailContent.Loading, onBack = { back = true })
         compose.onNodeWithText("Загрузка мероприятия…").assertIsDisplayed()
-        compose.onNodeWithText("Назад").performClick()
+        compose.onNodeWithContentDescription("Назад").performClick()
         assertTrue(back)
     }
 

@@ -33,11 +33,36 @@ import com.example.tusumba.ui.sales.EventSalesScreen
 import com.example.tusumba.ui.tickets.MyTicketsScreen
 import com.example.tusumba.ui.tickets.NotificationTicketScreen
 import com.example.tusumba.ui.friends.FriendsScreen
+import com.example.tusumba.ui.catalog.CatalogNavigation
+import com.example.tusumba.ui.catalog.CatalogTab
 import com.example.tusumba.data.moderation.model.ComplaintTargetType
 import com.example.tusumba.ui.complaints.ComplaintsScreen
 import java.util.UUID
 
 private const val EventEdited = "eventEdited"
+
+private fun NavHostController.openCatalogTab(tab: CatalogTab) {
+    val route = when (tab) {
+        CatalogTab.Events -> Screen.Catalog.route
+        CatalogTab.Clubs -> Screen.Clubs.route
+        CatalogTab.Friends -> Screen.Friends.route
+        CatalogTab.Profile -> Screen.Profile.route
+    }
+    if (currentDestination?.route == route) return
+    popBackStack(Screen.Catalog.route, inclusive = false)
+    if (tab != CatalogTab.Events) navigate(route) { launchSingleTop = true }
+}
+
+@Composable
+private fun CatalogTabBar(navController: NavHostController, selected: CatalogTab) {
+    CatalogNavigation(
+        onProfileClick = { navController.openCatalogTab(CatalogTab.Profile) },
+        onClubsClick = { navController.openCatalogTab(CatalogTab.Clubs) },
+        onEventsClick = { navController.openCatalogTab(CatalogTab.Events) },
+        onFriendsClick = { navController.openCatalogTab(CatalogTab.Friends) },
+        selectedTab = selected,
+    )
+}
 
 sealed class Screen(val route: String) {
     data object Catalog : Screen("catalog")
@@ -84,7 +109,9 @@ data object EventEdit : Screen("event_edit/{eventId}") {
     data object TicketDetail : Screen("ticket/{ticketId}") {
         fun createRoute(id: String) = "ticket/${Uri.encode(id)}"
     }
+    data object Moderation : Screen("moderation")
     data object MyApplications : Screen("my_applications")
+    data object MyObjects : Screen("my_objects")
     data object NewApplication : Screen("new_application")
     data object MyComplaints : Screen("my_complaints")
     data object NewComplaint : Screen("new_complaint/{targetType}/{targetId}?targetTitle={targetTitle}") {
@@ -127,6 +154,8 @@ fun AppNavigation(
     ) {
         composable(Screen.Catalog.route) {
             CatalogScreen(
+                isAuthenticated = authViewModel.user != null,
+                onFriendsClick = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onEventClick = { eventId ->
                     navController.navigate(Screen.EventDetail.createRoute(eventId))
                 },
@@ -140,6 +169,8 @@ fun AppNavigation(
         }
         composable(Screen.Clubs.route) {
             ClubsScreen(
+                isAuthenticated = authViewModel.user != null,
+                onFriendsClick = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onClubClick = { clubId -> navController.navigate(Screen.ClubDetail.createRoute(clubId)) },
                 onEventsClick = { navController.popBackStack(Screen.Catalog.route, inclusive = false) },
                 onProfileClick = { navController.navigate(Screen.Profile.route) },
@@ -268,6 +299,7 @@ fun AppNavigation(
         composable(Screen.Profile.route) {
             ProfileScreen(
                 user = authViewModel.user,
+                bottomBar = { CatalogTabBar(navController, CatalogTab.Profile) },
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
                 onSignOut = authViewModel::signOut,
@@ -276,7 +308,9 @@ fun AppNavigation(
                 },
                 onFriends = { navController.navigate(Screen.Friends.route) { launchSingleTop = true } },
                 onMyComplaints = { navController.navigate(Screen.MyComplaints.route) { launchSingleTop = true } },
+                onModeration = { navController.navigate(Screen.Moderation.route) { launchSingleTop = true } },
                 onMyApplications = { navController.navigate(Screen.MyApplications.route) { launchSingleTop = true } },
+                onMyObjects = { navController.navigate(Screen.MyObjects.route) { launchSingleTop = true } },
                 isSigningOut = authViewModel.isSigningOut,
                 onMyTickets = { navController.navigate(Screen.MyTickets.route) { launchSingleTop = true } },
                 onNotificationPreferences = {
@@ -308,6 +342,7 @@ fun AppNavigation(
         composable(Screen.Friends.route) {
             FriendsScreen(
                 userId = authViewModel.user?.id,
+                bottomBar = { CatalogTabBar(navController, CatalogTab.Friends) },
                 onBackClick = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },
             )
@@ -357,6 +392,25 @@ fun AppNavigation(
                     },
                 )
             }
+        }
+        composable(Screen.Moderation.route) {
+            if (authViewModel.user?.globalRole == com.example.tusumba.data.auth.GlobalRole.MODERATOR) {
+                com.example.tusumba.ui.moderation.ModerationScreen(
+                    onBack = { navController.popBackStack() },
+                    onObject = { id, event -> navController.navigate(if (event) Screen.EventDetail.createRoute(id) else Screen.ClubDetail.createRoute(id)) },
+                )
+            } else {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+            }
+        }
+        composable(Screen.MyObjects.route) {
+            com.example.tusumba.ui.objects.MyObjectsScreen(
+                userId = authViewModel.user?.id,
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.navigate(Screen.SignIn.route) },
+                onOpen = { id, event -> navController.navigate(
+                    if (event) Screen.EventDetail.createRoute(id) else Screen.ClubDetail.createRoute(id)) },
+            )
         }
         composable(Screen.MyApplications.route) {
             ApplicationsScreen(userId = authViewModel.user?.id,

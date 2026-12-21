@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.clubs
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,9 +76,7 @@ internal fun ClubStatsScreenContent(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.club_stats_title)) },
-                    navigationIcon = {
-                        TextButton(onClick = onBackClick) { Text(stringResource(R.string.clubs_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBackClick) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },

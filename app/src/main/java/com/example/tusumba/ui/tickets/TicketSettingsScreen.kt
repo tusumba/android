@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.tickets
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -62,11 +64,7 @@ internal fun TicketSettingsScreen(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.ticket_settings_title)) },
-                    navigationIcon = {
-                        TextButton(onClick = onClose, enabled = !saving) {
-                            Text(stringResource(R.string.auth_back))
-                        }
-                    },
+                    navigationIcon = { NavigationButton(onClose, enabled = !saving) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },

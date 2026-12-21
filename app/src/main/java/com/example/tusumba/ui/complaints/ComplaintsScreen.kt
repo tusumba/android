@@ -1,5 +1,10 @@
 package com.example.tusumba.ui.complaints
 
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -117,9 +122,7 @@ internal fun ComplaintsScreenContent(
                         is ComplaintsContent.Detail -> R.string.complaints_detail_title
                         else -> R.string.complaints_title
                     })) },
-                    navigationIcon = {
-                        TextButton(onClick = onBack, enabled = !sending) { Text(stringResource(R.string.auth_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBack, enabled = !sending) },
                     actions = {
                         if (content is ComplaintsContent.ListPage) {
                             TextButton(onClick = onRefresh, enabled = !content.loadingMore) { Text(stringResource(R.string.complaints_refresh)) }
@@ -222,8 +225,8 @@ private fun LazyListScope.complaintForm(
         }
     }
     if (form.error == "Жалоба уже отправлена.") item {
-        TextButton(onClick = onMyComplaints, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.complaints_title))
+        OutlinedButton(onClick = onMyComplaints, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.complaints_title), style = MaterialTheme.typography.titleLarge)
         }
     }
 }
@@ -235,7 +238,7 @@ private fun ComplaintListCard(complaint: Complaint, onComplaint: (UUID) -> Unit)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(complaint.targetType.label()), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(complaint.reason.label()))
-            Text(stringResource(complaint.status.label()))
+            StatusBadge(stringResource(complaint.status.label()), complaintTone(complaint.status))
             Text(stringResource(R.string.complaints_sent_at, complaint.createdAt.displayDate()))
         }
     }
@@ -243,7 +246,7 @@ private fun ComplaintListCard(complaint: Complaint, onComplaint: (UUID) -> Unit)
 
 private fun LazyListScope.complaintDetails(complaint: Complaint, onOpenTarget: (ComplaintTargetType, UUID) -> Unit) {
     item { Text(stringResource(complaint.targetType.label()), style = MaterialTheme.typography.titleLarge) }
-    item { Text(stringResource(complaint.status.label()), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    item { StatusBadge(stringResource(complaint.status.label()), complaintTone(complaint.status), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     item { Text(stringResource(R.string.complaints_sent_at, complaint.createdAt.displayDate())) }
     item { ComplaintInformation(stringResource(R.string.complaints_reason), stringResource(complaint.reason.label())) }
     complaint.comment?.takeIf { it.isNotBlank() }?.let { comment -> item {
@@ -260,7 +263,7 @@ private fun LazyListScope.complaintDetails(complaint: Complaint, onOpenTarget: (
     } }
     complaint.processedAt?.let { date -> item { Text(stringResource(R.string.complaints_processed_at, date.displayDate())) } }
     item {
-        TextButton(onClick = { onOpenTarget(complaint.targetType, complaint.targetId) }) {
+        OutlinedButton(onClick = { onOpenTarget(complaint.targetType, complaint.targetId) }) {
             Text(stringResource(if (complaint.targetType == ComplaintTargetType.event) R.string.complaints_open_event else R.string.complaints_open_club))
         }
     }
@@ -294,7 +297,7 @@ private fun ComplaintTargetType.label(): Int = when (this) {
 }
 
 @StringRes
-private fun ComplaintReason.label(): Int = when (this) {
+internal fun ComplaintReason.label(): Int = when (this) {
     ComplaintReason.fraud -> R.string.complaints_reason_fraud
     ComplaintReason.misleading_info -> R.string.complaints_reason_misleading
     ComplaintReason.offensive -> R.string.complaints_reason_offensive
@@ -304,7 +307,7 @@ private fun ComplaintReason.label(): Int = when (this) {
 }
 
 @StringRes
-private fun ComplaintStatus.label(): Int = when (this) {
+internal fun ComplaintStatus.label(): Int = when (this) {
     ComplaintStatus.new -> R.string.complaints_status_new
     ComplaintStatus.extra_check -> R.string.complaints_status_extra
     ComplaintStatus.`true` -> R.string.complaints_status_true
@@ -314,3 +317,9 @@ private fun ComplaintStatus.label(): Int = when (this) {
 private val ComplaintsDateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", Locale("ru"))
 private val ComplaintsTimeZone = ZoneId.of("Asia/Novosibirsk")
 private fun OffsetDateTime.displayDate(): String = atZoneSameInstant(ComplaintsTimeZone).format(ComplaintsDateFormat)
+
+private fun complaintTone(status: ComplaintStatus): StatusTone = when (status) {
+    ComplaintStatus.new, ComplaintStatus.extra_check -> StatusTone.Attention
+    ComplaintStatus.`true` -> StatusTone.Positive
+    ComplaintStatus.`false` -> StatusTone.Negative
+}

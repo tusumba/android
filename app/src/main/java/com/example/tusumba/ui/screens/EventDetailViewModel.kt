@@ -7,6 +7,7 @@ import com.example.tusumba.data.events.EventFriend
 import com.example.tusumba.data.events.EventFriendsRepository
 import com.example.tusumba.data.events.EventPeopleRepository
 import com.example.tusumba.data.events.FriendInvitationResult
+import com.example.tusumba.data.events.FriendStatusesUnavailable
 import com.example.tusumba.data.events.model.EventDetail
 import com.example.tusumba.data.registrations.RegistrationApiException
 import com.example.tusumba.data.registrations.RegistrationsRepository
@@ -40,6 +41,8 @@ sealed interface EventDetailContent {
         val accountId: String? = null,
         val organizerName: String? = null,
         val friends: List<EventFriend> = emptyList(),
+        val friendsLoadFailed: Boolean = false,
+        val friendStatusesUnavailable: Boolean = false,
         val invitingFriend: Boolean = false,
         val friendInvitationResult: FriendInvitationResult? = null,
         val registration: Registration? = null,
@@ -80,6 +83,7 @@ constructor(
     private var inviteFriendJob: Job? = null
     private var saveJob: Job? = null
     private var userId: String? = null
+    private var userBound = false
     private val loaded
         get() = state.value as? EventDetailContent.Loaded
 
@@ -127,8 +131,21 @@ constructor(
     }
 
     fun setUser(userId: String?) {
+        val firstBinding = !userBound
+        userBound = true
         if (this.userId == userId) return
         this.userId = userId
+        // The initial request uses the current userId when it completes.
+        if (loadJob?.isActive == true) return
+        if (firstBinding && loaded != null) {
+            cancelPersonalRequests()
+            updateLoaded {
+                EventDetailContent.Loaded(it.event, accountId = userId, organizerName = it.organizerName)
+            }
+            refreshRegistration()
+            loadFriends()
+            return
+        }
         refresh()
         cancelPersonalRequests()
         updateLoaded {
@@ -184,19 +201,23 @@ constructor(
             }
     }
 
-    private fun loadFriends() {
+    fun loadFriends() {
         val current = loaded ?: return
         if (current.accountId == null) return
+        friendsJob?.cancel()
         friendsJob =
             viewModelScope.launch {
-                val friends =
-                    try {
-                        eventFriends.getFriends(current.event.id)
-                    } catch (_: IOException) {
-                        emptyList()
-                    }
-                currentCoroutineContext().ensureActive()
-                updateLoaded { it.copy(friends = friends) }
+                try {
+                    val friends = eventFriends.getFriends(current.event.id)
+                    currentCoroutineContext().ensureActive()
+                    updateLoaded { it.copy(friends = friends, friendsLoadFailed = false, friendStatusesUnavailable = false) }
+                } catch (error: FriendStatusesUnavailable) {
+                    currentCoroutineContext().ensureActive()
+                    updateLoaded { it.copy(friends = error.friends, friendsLoadFailed = false, friendStatusesUnavailable = true) }
+                } catch (_: IOException) {
+                    currentCoroutineContext().ensureActive()
+                    updateLoaded { it.copy(friends = emptyList(), friendsLoadFailed = true, friendStatusesUnavailable = false) }
+                }
             }
     }
 
@@ -264,6 +285,7 @@ constructor(
                             saved = true,
                         )
                     }
+                    loadFriends()
                 } catch (error: IOException) {
                     currentCoroutineContext().ensureActive()
                     val apiError = error as? RegistrationApiException

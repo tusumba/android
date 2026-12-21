@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.clubs
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -91,9 +93,7 @@ internal fun ClubEditScreenContent(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.club_edit_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        TextButton(onCancel, enabled = editing?.saving != true) { Text(stringResource(R.string.club_edit_cancel)) }
-                    },
+                    navigationIcon = { NavigationButton(onCancel, enabled = editing?.saving != true, close = true) },
                     actions = {
                         if (editing != null) {
                             TextButton(

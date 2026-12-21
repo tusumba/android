@@ -16,18 +16,21 @@ if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-val debugApiBaseUrl = providers.gradleProperty("apiBaseUrl")
-    .orElse("http://10.0.2.2:8080/").get().trim().let {
-        if (it.endsWith('/')) it else "$it/"
-    }
-val debugApiUri = URI(debugApiBaseUrl)
-require(
-    debugApiUri.scheme in setOf("http", "https") &&
-        debugApiUri.host != null &&
-        debugApiUri.rawUserInfo == null &&
-        debugApiUri.rawQuery == null &&
-        debugApiUri.rawFragment == null
-) { "apiBaseUrl must be an HTTP(S) base URL without credentials, query or fragment" }
+fun validatedApiBaseUrl(value: String): String {
+    val url = value.trim().let { if (it.endsWith('/')) it else "$it/" }
+    val uri = URI(url)
+    require(
+        uri.scheme in setOf("http", "https") &&
+            uri.host != null &&
+            uri.rawUserInfo == null &&
+            uri.rawQuery == null &&
+            uri.rawFragment == null
+    ) { "apiBaseUrl must be an HTTP(S) base URL without credentials, query or fragment" }
+    return url
+}
+val apiBaseUrlOverride = providers.gradleProperty("apiBaseUrl").orNull
+val debugApiBaseUrl = validatedApiBaseUrl(apiBaseUrlOverride ?: "http://10.0.2.2:8080/")
+val releaseApiBaseUrl = validatedApiBaseUrl(apiBaseUrlOverride ?: "https://testweb.tusumba.ru/")
 
 android {
     namespace = "com.example.tusumba"
@@ -43,13 +46,12 @@ android {
 
     buildTypes {
         debug {
-            // Для эмулятора localhost компьютера — это 10.0.2.2.
             buildConfigField("String", "BASE_URL", "\"$debugApiBaseUrl\"")
         }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "BASE_URL", "\"https://api.tusumba.example/\"")
+            buildConfigField("String", "BASE_URL", "\"$releaseApiBaseUrl\"")
         }
     }
     compileOptions {
@@ -246,4 +248,12 @@ tasks.register<GenerateTask>("openApiGenerateTicketing") {
 
 tasks.named("preBuild") {
     dependsOn("openApiGenerateNotifications", "openApiGenerateEvents", "openApiGenerateModeration", "openApiGenerateIdentity", "openApiGenerateTicketing")
+}
+
+// Hilt's component compilation must resolve the current Kotlin application class.
+// Avoid stale incremental Java compilation state on Windows.
+tasks.withType<JavaCompile>().configureEach {
+    if (name.startsWith("hiltJavaCompile")) {
+        options.isIncremental = false
+    }
 }

@@ -31,12 +31,15 @@ interface EventPeopleRepository {
 
     suspend fun getFriendsGoing(eventId: UUID): List<EventFriend>
 
+    suspend fun getFriendStatuses(eventId: UUID): Map<UUID, RegistrationStatus>
+
     suspend fun getParticipants(eventId: UUID): List<EventParticipant>
 }
 
 class ApiEventPeopleRepository(
     private val identityApi: IdentityApi,
     private val participantsApi: ParticipantsApi,
+    private val availableNames: AvailableUserNames? = null,
 ) : EventPeopleRepository {
     override suspend fun getOrganizerName(organizer: Organizer): String? =
         when (organizer.type) {
@@ -73,7 +76,7 @@ class ApiEventPeopleRepository(
             page++
         }
 
-        return coroutineScope {
+        val rows = coroutineScope {
             val permits = Semaphore(3)
             participants.values.map { participant ->
                 async {
@@ -89,9 +92,23 @@ class ApiEventPeopleRepository(
                 }
             }.awaitAll()
         }
+        val missing = rows.filter { !it.isAnonymous && it.nickname == null }
+            .mapNotNull { participants[it.registrationId]?.userId }.toSet()
+        val fallback = availableNames?.find(missing).orEmpty()
+        return rows.map { row ->
+            val id = participants[row.registrationId]?.userId
+            if (!row.isAnonymous && row.nickname == null) row.copy(nickname = id?.let(fallback::get)) else row
+        }
     }
 
-    private suspend fun loadFriends(eventId: UUID): List<EventFriend> {
+    override suspend fun getFriendStatuses(eventId: UUID): Map<UUID, RegistrationStatus> =
+        try {
+            loadFriendEntries(eventId).associate { it.userId to it.status }
+        } catch (error: IllegalArgumentException) {
+            throw IOException("Invalid friends response", error)
+        }
+
+    private suspend fun loadFriendEntries(eventId: UUID): List<FriendGoing> {
         val friends = mutableListOf<FriendGoing>()
         var page = 1
         while (true) {
@@ -106,6 +123,11 @@ class ApiEventPeopleRepository(
             if (result.items.isEmpty() || page.toLong() * result.propertySize >= result.total) break
             page++
         }
+        return friends.distinctBy { it.userId }
+    }
+
+    private suspend fun loadFriends(eventId: UUID): List<EventFriend> {
+        val friends = loadFriendEntries(eventId)
         return coroutineScope {
             val permits = Semaphore(3)
             friends

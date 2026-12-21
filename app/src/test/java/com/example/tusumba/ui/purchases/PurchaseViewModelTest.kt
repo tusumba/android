@@ -5,6 +5,7 @@ import com.example.tusumba.R
 import com.example.tusumba.data.purchases.PurchaseAttempt
 import com.example.tusumba.data.purchases.PurchaseAttempts
 import com.example.tusumba.data.purchases.PurchaseRepository
+import com.example.tusumba.data.purchases.PurchaseRequestException
 import com.example.tusumba.data.ticketing.model.Money
 import com.example.tusumba.data.ticketing.model.Purchase
 import com.example.tusumba.data.ticketing.model.PurchaseStatus
@@ -76,6 +77,42 @@ class PurchaseViewModelTest {
         runCurrent()
         assertEquals(PurchaseStatus.paid, viewModel.state.value.purchase?.status)
         viewModel.pause()
+    }
+
+    @Test
+    fun unconfiguredSalesShowAnExplanation() = runTest {
+        coEvery { attempts.read(account, event) } returns null
+        coEvery { repository.getSettings(event) } throws
+            PurchaseRequestException(404, "ticket_settings_not_found")
+        val viewModel = viewModel()
+        viewModel.resume(account)
+        runCurrent()
+        assertEquals(R.string.ticket_purchase_not_configured, viewModel.state.value.error)
+        viewModel.reserve()
+        coVerify(exactly = 0) { repository.createPurchase(event, any()) }
+    }
+
+    @Test
+    fun providerFailureAllowsANewReservationWithANewKey() = runTest {
+        coEvery { attempts.read(account, event) } returns null
+        coEvery { attempts.write(account, event, any()) } returns Unit
+        coEvery { attempts.write(account, event, null) } returns Unit
+        coEvery { repository.getSettings(event) } returns
+            TicketSettings(event, Money(10000, Money.Currency.RUB), 5, 2, true)
+        val requests = mutableListOf<PurchaseAttempt>()
+        coEvery { repository.createPurchase(event, capture(requests)) } throws
+            PurchaseRequestException(502, "payment_provider_error") andThen
+            pending.copy(quantity = 1, status = PurchaseStatus.paid)
+        val viewModel = viewModel()
+        viewModel.resume(account)
+        runCurrent()
+        viewModel.reserve()
+        runCurrent()
+        assertEquals(R.string.ticket_purchase_payment_error, viewModel.state.value.error)
+        assertEquals(null, viewModel.state.value.attempt)
+        viewModel.reserve()
+        runCurrent()
+        org.junit.Assert.assertNotEquals(requests[0].key, requests[1].key)
     }
 
     @Test

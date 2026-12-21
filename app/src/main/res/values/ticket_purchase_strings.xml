@@ -3,7 +3,11 @@
     <string name="ticket_purchase_title">Покупка билетов</string>
     <string name="ticket_purchase_sign_in">Войдите, чтобы купить билет.</string>
     <string name="ticket_purchase_load_error">Не удалось загрузить информацию о продаже. Попробуйте ещё раз.</string>
-    <string name="ticket_purchase_create_error">Не удалось создать билет. Обратитесь в поддержку.</string>
+    <string name="ticket_purchase_create_error">Не удалось забронировать билет. Проверьте подключение и повторите попытку.</string>
+    <string name="ticket_purchase_not_configured">Организатор ещё не настроил продажу билетов. Загляните позже.</string>
+    <string name="ticket_purchase_event_unavailable">Мероприятие недоступно.</string>
+    <string name="ticket_purchase_service_error">Сервис билетов временно недоступен. Попробуйте позже.</string>
+    <string name="ticket_purchase_payment_error">Платёжный сервис недоступен. Попробуйте ещё раз позже.</string>
     <string name="ticket_purchase_status_error">Не удалось проверить статус оплаты. Попробуйте ещё раз.</string>
     <string name="ticket_purchase_not_found">Покупка недоступна.</string>
     <string name="ticket_purchase_sold_out">Недостаточно доступных билетов.</string>

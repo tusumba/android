@@ -32,6 +32,7 @@ internal class EventTeamRepository(
     private val teamApi: TeamApi,
     private val identityApi: IdentityApi,
     private val json: Json,
+    private val availableNames: AvailableUserNames? = null,
 ) {
     suspend fun getTeam(eventId: UUID, knownNames: Map<UUID, String>): EventTeam {
         val team = teamApi.getEventTeam(eventId).requireBody()
@@ -47,11 +48,15 @@ internal class EventTeamRepository(
                 .filterNotNull()
                 .toMap()
         }
-        return EventTeam(team, knownNames + nicknames)
+        val resolved = knownNames + nicknames
+        val fallback = availableNames?.find(userIds.filterNot(resolved::containsKey).toSet()).orEmpty()
+        return EventTeam(team, resolved + fallback)
     }
 
     suspend fun searchUsers(nickname: String, page: Int) =
-        identityApi.searchUsers(nickname, page = page).requireBody()
+        identityApi.searchUsers(nickname, page = page).requireBody().also { result ->
+            result.items.forEach { availableNames?.remember(it.id, it.nickname) }
+        }
 
     suspend fun inviteUser(eventId: UUID, user: UserSearchItem, role: TeamRole) =
         teamApi

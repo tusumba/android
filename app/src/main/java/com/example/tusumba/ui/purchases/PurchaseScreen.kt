@@ -1,5 +1,10 @@
 package com.example.tusumba.ui.purchases
 
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -72,9 +77,7 @@ internal fun PurchaseScreen(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.ticket_purchase_title)) },
-                    navigationIcon = {
-                        TextButton(onBack) { Text(stringResource(R.string.auth_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBack) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },
@@ -142,7 +145,7 @@ internal fun PurchaseScreen(
                         if (error != null) {
                             Text(stringResource(error), color = MaterialTheme.colorScheme.error)
                             if (attempt == null || attempt.purchaseId != null) {
-                                TextButton(onClick = viewModel::reload, enabled = !state.busy) {
+                                OutlinedButton(onClick = viewModel::reload, enabled = !state.busy) {
                                     Text(stringResource(R.string.ticket_purchase_refresh))
                                 }
                             }
@@ -218,7 +221,11 @@ private fun PurchaseStatusPanel(
             PurchaseStatus.expired -> R.string.ticket_purchase_expired
             PurchaseStatus.failed -> R.string.ticket_purchase_failed
         }
-    Text(stringResource(statusText), style = MaterialTheme.typography.titleMedium)
+    StatusBadge(stringResource(statusText), when (purchase.status) {
+        PurchaseStatus.paid -> StatusTone.Positive
+        PurchaseStatus.pending -> StatusTone.Attention
+        else -> StatusTone.Negative
+    })
     if (purchase.status == PurchaseStatus.pending) {
         val expires =
             purchase.expiresAt.atZoneSameInstant(ZoneId.systemDefault()).format(ReserveTimeFormat)
@@ -229,7 +236,7 @@ private fun PurchaseStatusPanel(
             }
         }
     } else {
-        TextButton(onClick = onNewPurchase, enabled = !busy) {
+        OutlinedButton(onClick = onNewPurchase, enabled = !busy) {
             Text(stringResource(R.string.ticket_purchase_new))
         }
     }

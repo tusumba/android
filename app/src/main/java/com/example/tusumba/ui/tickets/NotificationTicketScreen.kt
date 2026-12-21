@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.tickets
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,7 +58,7 @@ fun NotificationTicketScreen(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.my_registrations_ticket)) },
-                    navigationIcon = { TextButton(onBackClick) { Text(stringResource(R.string.auth_back)) } },
+                    navigationIcon = { NavigationButton(onBackClick) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 )
             },

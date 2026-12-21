@@ -1,5 +1,12 @@
 package com.example.tusumba.ui.clubs
 
+import com.example.tusumba.ui.components.ManagementAction
+import com.example.tusumba.ui.components.ManagementActions
+import com.example.tusumba.ui.components.ManagementIcons
+import com.example.tusumba.ui.components.NavigationButton
+import com.example.tusumba.ui.components.ObjectSection
+import com.example.tusumba.ui.components.ObjectTitle
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,7 +59,7 @@ fun ClubDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(userId) {
-        viewModel.onResume(userId)
+        viewModel.onResume()
         onPauseOrDispose { }
     }
     ClubDetailScreenContent(
@@ -90,15 +97,9 @@ internal fun ClubDetailScreenContent(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.club_page)) },
-                    navigationIcon = {
-                        TextButton(onClick = onBackClick) { Text(stringResource(R.string.clubs_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBackClick) },
                     windowInsets = WindowInsets(0, 0, 0, 0),
-                    actions = {
-                        if ((state as? ClubDetailContent.Loaded)?.club?.isAdmin == true && onEditClick != null) {
-                            TextButton(onEditClick, Modifier.testTag("club_edit")) { Text(stringResource(R.string.club_edit)) }
-                        }
-                    },
+
                 )
             },
         ) { padding ->
@@ -120,25 +121,27 @@ internal fun ClubDetailScreenContent(
                         val club = state.club
                         item(key = "cover") { ClubCover(club.photoUrl, club.currentVersionId.toString()) }
                         item(key = "title") {
-                            Text(
-                                text = club.name,
-                                modifier = Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
+                            ObjectTitle(club.name)
                         }
-                        if (club.isAdmin && onStatsClick != null) {
-                            item(key = "stats") {
-                                OutlinedButton(onClick = { onStatsClick(club.id.toString()) }) {
-                                    Text(stringResource(R.string.club_stats_open))
-                                }
+                        if (club.isAdmin) {
+                            item(key = "management") {
+                                ManagementActions(buildList {
+                                    if (onEditClick != null) {
+                                        add(ManagementAction(R.string.club_edit, ManagementIcons.Edit, "club_edit", onEditClick))
+                                    }
+                                    if (onStatsClick != null) {
+                                        add(ManagementAction(R.string.club_stats_open, ManagementIcons.Statistics) {
+                                            onStatsClick(club.id.toString())
+                                        })
+                                    }
+                                })
                             }
                         }
                         item(key = "description") {
                             ClubInformation(stringResource(R.string.club_about), club.description)
                         }
                         if (onReport != null) item(key = "report") {
-                            TextButton(onClick = { onReport(club.id.toString(), club.name) }) {
+                            OutlinedButton(onClick = { onReport(club.id.toString(), club.name) }) {
                                 Text(stringResource(R.string.complaints_report))
                             }
                         }
@@ -193,18 +196,7 @@ internal fun ClubDetailScreenContent(
 
 @Composable
 private fun ClubInformation(title: String, value: String?) {
-    Text(
-        text = title,
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-    )
-    SelectionContainer {
-        Text(
-            text = value?.takeIf { it.isNotBlank() } ?: stringResource(R.string.club_not_specified),
-            modifier = Modifier.padding(top = 6.dp),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+    ObjectSection(title, value?.takeIf { it.isNotBlank() } ?: stringResource(R.string.club_not_specified))
 }
 
 private fun EventCard.toCatalogEvent() = CatalogEvent(

@@ -189,6 +189,26 @@ class ClubsViewModelsTest {
     }
 
     @Test
+    fun firstResumeDoesNotReloadButReturningDoes() = runTest {
+        var detailCalls = 0
+        var eventCalls = 0
+        val viewModel = ClubDetailViewModel(savedClubId(), repository(
+            club = { detailCalls++; clubDetail() },
+            events = { _, _ -> eventCalls++; eventPage(emptyList()) },
+        ))
+        runCurrent()
+        viewModel.onResume()
+        runCurrent()
+        assertEquals(1, detailCalls)
+        assertEquals(1, eventCalls)
+
+        viewModel.onResume()
+        runCurrent()
+        assertEquals(2, detailCalls)
+        assertEquals(2, eventCalls)
+    }
+
+    @Test
     fun eventFailurePreservesClubAndCanBeRetriedWithoutReloadingDetail() = runTest {
         var detailCalls = 0
         var eventCalls = 0

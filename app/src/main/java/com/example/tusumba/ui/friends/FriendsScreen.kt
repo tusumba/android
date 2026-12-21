@@ -1,5 +1,10 @@
 package com.example.tusumba.ui.friends
 
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,6 +71,7 @@ fun FriendsScreen(
     onBackClick: () -> Unit,
     onSignIn: () -> Unit,
     viewModel: FriendsViewModel = hiltViewModel(),
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel, userId) {
@@ -80,7 +86,7 @@ fun FriendsScreen(
     key(userId) {
         FriendsScreenContent(visible, onBackClick, onSignIn, viewModel::selectTab, viewModel::setQuery,
             viewModel::refresh, viewModel::loadMore, viewModel::send, viewModel::accept, viewModel::decline,
-            viewModel::clearMessage)
+            viewModel::clearMessage, bottomBar)
     }
 }
 
@@ -98,17 +104,17 @@ internal fun FriendsScreenContent(
     onAccept: (UUID) -> Unit,
     onDecline: (UUID) -> Unit,
     onClearMessage: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val signedIn = state.userId != null && !state.signInRequired
     CatalogTheme {
         Scaffold(
+            bottomBar = bottomBar,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.friends_title)) },
-                    navigationIcon = {
-                        TextButton(onClick = onBackClick) { Text(stringResource(R.string.auth_back)) }
-                    },
+                    navigationIcon = { NavigationButton(onBackClick) },
                     actions = {
                         if (signedIn) TextButton(onClick = onRefresh,
                             enabled = !state.busy && (state.tab != FriendsTab.SEARCH || state.validQuery)) {
@@ -228,12 +234,12 @@ private fun SearchCard(user: SearchUser, state: FriendsUiState,
         if (user.user.id.toString() == state.userId) {
             Text(stringResource(R.string.friends_self))
         } else {
-            Text(stringResource(when (user.status) {
+            StatusBadge(stringResource(when (user.status) {
                 FriendshipStatus.NONE -> R.string.friends_not_friends
                 FriendshipStatus.REQUEST_SENT -> R.string.friends_request_sent
                 FriendshipStatus.REQUEST_RECEIVED -> R.string.friends_request_received
                 FriendshipStatus.FRIENDS -> R.string.friends_already_friends
-            }))
+            }), if (user.status == FriendshipStatus.FRIENDS) StatusTone.Positive else StatusTone.Neutral)
             when (user.status) {
                 FriendshipStatus.NONE -> Button(onClick = { onSend(user.user.id) }, enabled = !state.busy,
                     modifier = Modifier.testTag("friends_send_${user.user.id}")) {
@@ -254,11 +260,15 @@ private fun RequestCard(request: FriendRequestEntry, incoming: Boolean, state: F
     val peer = if (incoming) request.from else request.to
     FriendCardFrame(peer.nickname, "friend_request_${request.id}") {
         Text(stringResource(R.string.friends_requested_at, request.createdAt.displayDate()))
-        Text(stringResource(when (request.status) {
+        StatusBadge(stringResource(when (request.status) {
             FriendRequestStatus.PENDING -> R.string.friends_pending
             FriendRequestStatus.ACCEPTED -> R.string.friends_accepted
             FriendRequestStatus.DECLINED -> R.string.friends_declined
-        }))
+        }), when (request.status) {
+            FriendRequestStatus.PENDING -> StatusTone.Attention
+            FriendRequestStatus.ACCEPTED -> StatusTone.Positive
+            FriendRequestStatus.DECLINED -> StatusTone.Negative
+        })
         if (incoming && request.status == FriendRequestStatus.PENDING && peer.id.toString() != state.userId) {
             DecisionButtons(request.id, !state.busy, state.busyUserId == peer.id, onAccept, onDecline)
         }

@@ -1,12 +1,82 @@
 package com.example.tusumba.ui.theme
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+internal val LightTusumbaColors =
+    lightColorScheme(
+        primary = Color(0xFF4455BD),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFDEE2FF),
+        onPrimaryContainer = Color(0xFF172465),
+        secondary = Color(0xFF565D70),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFDAE2F9),
+        onSecondaryContainer = Color(0xFF131D2D),
+        tertiary = Color(0xFF006B60),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFF9CF2E2),
+        onTertiaryContainer = Color(0xFF00201B),
+        error = Color(0xFFB3261E),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+        background = Color(0xFFFAF9FF),
+        onBackground = Color(0xFF191B22),
+        surface = Color(0xFFFFFBFF),
+        onSurface = Color(0xFF191B22),
+        surfaceVariant = Color(0xFFE3E2ED),
+        onSurfaceVariant = Color(0xFF45464F),
+        outline = Color(0xFF767680),
+        outlineVariant = Color(0xFFC6C6D0),
+        inverseSurface = Color(0xFF2E3038),
+        inverseOnSurface = Color(0xFFF0EFF7),
+        inversePrimary = Color(0xFFB9C4FF),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF4F3FA),
+        surfaceContainer = Color(0xFFEFEDF5),
+        surfaceContainerHigh = Color(0xFFE9E8F0),
+        surfaceContainerHighest = Color(0xFFE3E2EB),
+        surfaceTint = Color(0xFF4455BD),
+        scrim = Color(0xFF000000),
+    )
 
-// TODO: Заменить цвета на брендовые из дизайн-системы (по завершению #18898)
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+internal val DarkTusumbaColors =
+    darkColorScheme(
+        primary = Color(0xFFB9C4FF),
+        onPrimary = Color(0xFF1A2773),
+        primaryContainer = Color(0xFF2D3C9D),
+        onPrimaryContainer = Color(0xFFDEE2FF),
+        secondary = Color(0xFFBEC6DD),
+        onSecondary = Color(0xFF283145),
+        secondaryContainer = Color(0xFF3E465C),
+        onSecondaryContainer = Color(0xFFDAE2F9),
+        tertiary = Color(0xFF80D6C7),
+        onTertiary = Color(0xFF003730),
+        tertiaryContainer = Color(0xFF005047),
+        onTertiaryContainer = Color(0xFF9CF2E2),
+        error = Color(0xFFF2B8B5),
+        onError = Color(0xFF601410),
+        errorContainer = Color(0xFF8C1D18),
+        onErrorContainer = Color(0xFFF9DEDC),
+        background = Color(0xFF11131A),
+        onBackground = Color(0xFFE3E2EA),
+        surface = Color(0xFF11131A),
+        onSurface = Color(0xFFE3E2EA),
+        surfaceVariant = Color(0xFF45464F),
+        onSurfaceVariant = Color(0xFFC6C6D0),
+        outline = Color(0xFF90909A),
+        outlineVariant = Color(0xFF45464F),
+        inverseSurface = Color(0xFFE3E2EA),
+        inverseOnSurface = Color(0xFF2E3038),
+        inversePrimary = Color(0xFF4455BD),
+        surfaceContainerLowest = Color(0xFF0D0E15),
+        surfaceContainerLow = Color(0xFF191A22),
+        surfaceContainer = Color(0xFF1D1E26),
+        surfaceContainerHigh = Color(0xFF272831),
+        surfaceContainerHighest = Color(0xFF32333C),
+        surfaceTint = Color(0xFFB9C4FF),
+        scrim = Color(0xFF000000),
+    )
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+

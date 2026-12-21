@@ -1,5 +1,7 @@
 package com.example.tusumba.ui.notifications
 
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,9 +90,7 @@ internal fun NotificationPreferencesScreenContent(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.notification_preferences_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBackClick, enabled = !saving) { Text(stringResource(R.string.auth_back)) }
-                },
+                navigationIcon = { NavigationButton(onBackClick, enabled = !saving) },
                 windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },

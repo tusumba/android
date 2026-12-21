@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timedelta, date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid5
 from zoneinfo import ZoneInfo
 
 STATUSES = ("confirmed", "not_confirmed", "held", "not_held")
@@ -87,6 +87,7 @@ class Handler(BaseHTTPRequestHandler):
             statuses = params.get("status", [])
             if any(status not in STATUSES for status in statuses):
                 raise ValueError("Некорректный статус")
+            club_id = str(UUID(params["club_id"][0])) if "club_id" in params else None
             query = params.get("query", [""])[0].strip()
             place = params.get("place", [""])[0].strip()
             if ("query" in params and not 1 <= len(query) <= 100) or ("place" in params and not 1 <= len(place) <= 200):
@@ -104,6 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             and (to_date is None or event["date"] <= to_date.isoformat())
             and (is_free is None or event["is_free"] == (is_free == "true"))
             and (not statuses or event["status"] in statuses)
+            and (club_id is None or event["club_id"] == club_id)
             and (not place or place.casefold() in event["place_address"].casefold())
             and (not query or query.casefold() in event["title"].casefold())
         ]

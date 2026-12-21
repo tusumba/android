@@ -1,5 +1,10 @@
 package com.example.tusumba.ui.applications
 
+import com.example.tusumba.ui.components.StatusBadge
+import com.example.tusumba.ui.components.StatusTone
+
+import com.example.tusumba.ui.components.NavigationButton
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +20,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tusumba.data.moderation.model.*
 import com.example.tusumba.data.applications.OrganizerClub
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +52,7 @@ fun ApplicationsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { TopAppBar(
             title = { Text(when (mode) { "form" -> "Новая заявка"; "detail" -> "Моя заявка"; else -> "Мои заявки" }) },
-            navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } },
+            navigationIcon = { NavigationButton(onBack) },
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) },
     ) { padding ->
@@ -78,7 +86,7 @@ fun ApplicationsScreen(
                     else -> {
                         item {
                             Button(onClick = onCreate) { Text("Подать заявку") }
-                            TextButton(onClick = { viewModel.list() }, enabled = !state.loading) { Text("Обновить") }
+                            OutlinedButton(onClick = { viewModel.list() }, enabled = !state.loading) { Text("Обновить") }
                         }
                         if (!state.loading && state.error == null && state.items.isEmpty()) item { Text("У вас пока нет заявок.") }
                         items(state.items, key = { it.id.toString() }) { application ->
@@ -87,7 +95,7 @@ fun ApplicationsScreen(
                                     Text(application.title(), style = MaterialTheme.typography.titleMedium)
                                     Text(if (application.type == ApplicationType.event) "Мероприятие" else "Страница секции")
                                     if (application.clubId != null) Text("От имени секции")
-                                    Text(application.status.label())
+                                    StatusBadge(application.status.label(), when (application.status) { ApplicationStatus.approved -> StatusTone.Positive; ApplicationStatus.rejected -> StatusTone.Negative; else -> StatusTone.Attention })
                                     Text("Подана: ${application.createdAt.toLocalDate()}")
                                 }
                             }
@@ -118,7 +126,7 @@ internal fun ApplicationFormContent(
     val event = form.type == ApplicationType.event
     val prefix = if (event) "event" else "club_page"
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Тип заявки", style = MaterialTheme.typography.titleMedium)
+        ApplicationSection("Тип заявки") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = event, onClick = { onChange(form.copy(type = ApplicationType.event)) },
                 enabled = !busy, label = { Text("Мероприятие") })
@@ -126,12 +134,16 @@ internal fun ApplicationFormContent(
                 enabled = !busy, label = { Text("Страница секции") })
         }
         Text("Поля со звёздочкой обязательны. После отправки заявка поступит модератору.")
+        }
+        ApplicationSection("Основная информация") {
         ApplicationField("Название *", form.title, errors["$prefix.${if (event) "title" else "name"}"], busy) { onChange(form.copy(title = it)) }
         ApplicationField("Описание *", form.description, errors["$prefix.description"], busy, multiline = true) { onChange(form.copy(description = it)) }
+        }
+        ApplicationSection(if (event) "Детали мероприятия" else "Контакты и расписание") {
         if (event) {
             OrganizerClubSelector(form.clubId, clubs, clubsLoading, clubsLoaded, clubsError, errors["club_id"], busy,
                 onReloadClubs, { onChange(form.copy(clubId = it)) })
-            ApplicationField("Дата * (ГГГГ-ММ-ДД)", form.date, errors["event.date"], busy) { onChange(form.copy(date = it)) }
+            ApplicationDateField(form.date, errors["event.date"], busy) { onChange(form.copy(date = it)) }
             ApplicationField("Место проведения *", form.place, errors["event.place_address"], busy) { onChange(form.copy(place = it)) }
             Row {
                 Checkbox(checked = form.free, onCheckedChange = { onChange(form.copy(free = it)) }, enabled = !busy)
@@ -145,6 +157,7 @@ internal fun ApplicationFormContent(
             ApplicationField("Telegram", form.telegram, errors["club_page.contacts.telegram"], busy) { onChange(form.copy(telegram = it)) }
             ApplicationField("Email", form.email, errors["club_page.contacts.email"], busy, keyboard = KeyboardType.Email) { onChange(form.copy(email = it)) }
         }
+        }
         val visibleFields = setOf("club_id", "$prefix.${if (event) "title" else "name"}", "$prefix.description",
             "event.date", "event.place_address", "event.price", "event.price.amount", "club_page.meeting_place",
             "club_page.schedule", "club_page.contacts.telegram", "club_page.contacts.email")
@@ -153,6 +166,47 @@ internal fun ApplicationFormContent(
         Button(onClick = onSubmit, enabled = !busy && canSubmit, modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "Отправка…" else "Отправить на проверку")
         }
+    }
+}
+
+@Composable
+private fun ApplicationSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            content()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ApplicationDateField(value: String, error: String?, busy: Boolean, onChange: (String) -> Unit) {
+    var showCalendar by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { showCalendar = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(if (value.isBlank()) "Выбрать дату *" else "Дата: $value")
+    }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (showCalendar) {
+        val initial = remember(value) { runCatching { LocalDate.parse(value) }.getOrNull()?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli() }
+        val picker = rememberDatePickerState(initialSelectedDateMillis = initial)
+        DatePickerDialog(
+            onDismissRequest = { showCalendar = false },
+            confirmButton = {
+                TextButton(enabled = picker.selectedDateMillis != null, onClick = {
+                    picker.selectedDateMillis?.let {
+                        onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
+                    }
+                    showCalendar = false
+                }) { Text("Выбрать") }
+            },
+            dismissButton = { TextButton(onClick = { showCalendar = false }) { Text("Отмена") } },
+        ) { DatePicker(state = picker) }
     }
 }
 
@@ -216,16 +270,16 @@ internal fun ApplicationStatus.label(): String = when (this) {
 }
 
 @Composable
-internal fun ApplicationDetails(application: Application, onObject: (String, Boolean) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(application.title(), style = MaterialTheme.typography.headlineSmall)
-        Text(application.status.label(), style = MaterialTheme.typography.titleMedium)
+internal fun ApplicationDetails(application: Application, onObject: (String, Boolean) -> Unit, moderator: Boolean = false) {
+    ApplicationSection(application.title()) {
+        if (moderator) Text("Автор: ${application.authorUserId}")
+        StatusBadge(application.status.label(), when (application.status) { ApplicationStatus.approved -> StatusTone.Positive; ApplicationStatus.rejected -> StatusTone.Negative; else -> StatusTone.Attention })
         Text("Подана: ${application.createdAt.toLocalDate()}")
         if (application.type == ApplicationType.event) {
             application.clubId?.let { clubId ->
                 Text("Организатор: секция")
-                TextButton(onClick = { onObject(clubId.toString(), false) }) { Text("Секция-организатор") }
-            } ?: Text("Организатор: вы")
+                OutlinedButton(onClick = { onObject(clubId.toString(), false) }) { Text("Секция-организатор") }
+            } ?: Text(if (moderator) "Организатор: автор заявки" else "Организатор: вы")
         }
         application.processedAt?.let { Text("Рассмотрена: ${it.toLocalDate()}") }
         if (application.status == ApplicationStatus.rejected) Text("Заявка отклонена. Ознакомьтесь с комментарием модератора.")

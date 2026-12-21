@@ -59,8 +59,8 @@ import com.example.tusumba.R
 import com.example.tusumba.data.auth.AuthResult
 import kotlinx.coroutines.launch
 
-private val AuthBrandBlue = Color(0xFF4757BE)
-private val AuthBrandMint = Color(0xFF9AF0DD)
+private val AuthBrandBlue = Color(0xFF4455BD)
+private val AuthBrandMint = Color(0xFF9CF2E2)
 private val AuthFieldShape = RoundedCornerShape(12.dp)
 
 /** [login] - почта или ник при входе, email при регистрации. */
