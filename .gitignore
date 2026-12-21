@@ -17,3 +17,6 @@ google-services.json
 .idea/
 *.iml
 .DS_Store
+
+# Local Gradle user cache
+.gradle-user/
