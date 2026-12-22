@@ -19,17 +19,20 @@ class TokenAuthenticator @Inject constructor(
     private val refreshLock = Any()
 
     override fun authenticate(route: Route?, response: Response): Request? {
-        if (responseCount(response) >= 2) return null
-        val refreshToken = tokenManager.getRefreshToken() ?: run {
+        if (response.request.url.encodedPath == "/v1/auth/refresh") {
             tokenManager.clearTokens()
             return null
         }
-
+        if (responseCount(response) >= 2) return null
         synchronized(refreshLock) {
             val currentToken = tokenManager.getAccessToken()
             val failedToken = response.request.header("Authorization")?.removePrefix("Bearer ")
             if (currentToken != null && currentToken != failedToken) {
                 return response.request.newBuilder().header("Authorization", "Bearer $currentToken").build()
+            }
+            val refreshToken = tokenManager.getRefreshToken() ?: run {
+                tokenManager.clearTokens()
+                return null
             }
             return runBlocking {
                 try {

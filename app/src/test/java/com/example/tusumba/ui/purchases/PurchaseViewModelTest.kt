@@ -54,6 +54,24 @@ class PurchaseViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
+    fun internalReservationFailureShowsSupportMessageAndKeepsTheAttempt() = runTest {
+        coEvery { attempts.read(account, event) } returns null
+        coEvery { attempts.write(account, event, any()) } returns Unit
+        coEvery { repository.getSettings(event) } returns
+            TicketSettings(event, Money(10000, Money.Currency.RUB), 5, 2, true)
+        val requests = mutableListOf<PurchaseAttempt>()
+        coEvery { repository.createPurchase(event, capture(requests)) } throws
+            PurchaseRequestException(500, "internal_error")
+        val viewModel = viewModel()
+        viewModel.resume(account)
+        runCurrent()
+        viewModel.reserve()
+        runCurrent()
+        assertEquals(R.string.ticket_purchase_issue_error, viewModel.state.value.error)
+        assertEquals(requests.single().key, viewModel.state.value.attempt?.key)
+    }
+
+    @Test
     fun returningToTheAppRefreshesPendingPurchaseUntilItIsPaid() = runTest {
         val known = PurchaseAttempt(UUID.randomUUID(), 2, purchaseId)
         coEvery { attempts.read(account, event) } returns known

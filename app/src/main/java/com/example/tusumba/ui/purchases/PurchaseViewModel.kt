@@ -221,6 +221,8 @@ constructor(
                 failure?.code == "payment_provider_error" -> R.string.ticket_purchase_payment_error
                 failure?.status == 502 && fallback == R.string.ticket_purchase_create_error ->
                     R.string.ticket_purchase_payment_error
+                failure != null && failure.status >= 500 && fallback == R.string.ticket_purchase_create_error ->
+                    R.string.ticket_purchase_issue_error
                 failure != null && failure.status >= 500 -> R.string.ticket_purchase_service_error
                 else -> fallback
             }

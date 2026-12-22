@@ -108,29 +108,44 @@ class ApiClubsRepositoryTest {
     }
 
     @Test
-    fun clubEventsUseTheClubFilterAndDecodeDatesAndPrices() = runTest {
-        val eventId = UUID.fromString("c2dc131f-ff82-4bf4-a89c-1f448c5fedb1")
-        server.enqueue(jsonResponse("""
-            {"items":[{
-              "id":"$eventId","title":"Игротека","date":"2026-11-20",
-              "place_address":"НГУ","is_free":false,"status":"confirmed",
-              "price":{"amount":30000,"currency":"RUB"},"club_id":"$clubId"
-            }],"total":21,"page":2,"size":20}
-        """.trimIndent()))
+    fun clubEventsAreFilteredAcrossServerPagesBeforeLocalPagination() = runTest {
+        fun event(index: Int, club: UUID?) = """
+            {"id":"00000000-0000-0000-0000-%012d","title":"Игротека",
+             "date":"2026-11-20","place_address":"НГУ","is_free":false,"status":"confirmed",
+             "price":{"amount":30000,"currency":"RUB"},"club_id":%s}
+        """.trimIndent().format(index, club?.let { "\"$it\"" } ?: "null")
+        val own = (1..21).map { event(it, clubId) }
+        val foreign = (101..120).joinToString(",") { event(it, UUID.randomUUID()) }
+        // The server ignores club_id. The first page may contain no matching events.
+        server.enqueue(jsonResponse("""{"items":[$foreign],"total":42,"page":1,"size":20}"""))
+        server.enqueue(jsonResponse("""{"items":[${own.take(20).joinToString(",")}],"total":42,"page":2,"size":20}"""))
+        server.enqueue(jsonResponse("""{"items":[${own.last()},${event(100, null)}],"total":42,"page":3,"size":20}"""))
 
         val page = repository.getEvents(clubId, page = 2)
 
-        val url = requireNotNull(server.takeRequest().requestUrl)
-        assertEquals("/v1/events", url.encodedPath)
-        assertEquals(clubId.toString(), url.queryParameter("club_id"))
-        assertEquals("2", url.queryParameter("page"))
-        assertEquals("20", url.queryParameter("size"))
-        val event = page.items.single()
-        assertEquals(eventId, event.id)
-        assertEquals(clubId, event.clubId)
-        assertEquals(LocalDate.of(2026, 11, 20), event.date)
-        assertEquals(EventStatus.confirmed, event.status)
-        assertEquals(30000, requireNotNull(event.price).amount)
+        assertEquals(21, page.total)
+        assertEquals(2, page.page)
+        assertEquals(20, page.propertySize)
+        assertEquals(1, page.items.size)
+        val decoded = page.items.single()
+        assertEquals(clubId, decoded.clubId)
+        assertEquals(LocalDate.of(2026, 11, 20), decoded.date)
+        assertEquals(EventStatus.confirmed, decoded.status)
+        assertEquals(30000, requireNotNull(decoded.price).amount)
+        for (requestedPage in 1..3) {
+            val url = requireNotNull(server.takeRequest().requestUrl)
+            assertEquals(clubId.toString(), url.queryParameter("club_id"))
+            assertEquals(requestedPage.toString(), url.queryParameter("page"))
+            assertEquals("100", url.queryParameter("size"))
+        }
+    }
+
+    @Test
+    fun clubEventsWithNoMatchesHaveAnEmptyLocalPage() = runTest {
+        server.enqueue(jsonResponse("""{"items":[],"total":0,"page":1,"size":100}"""))
+        val page = repository.getEvents(clubId, page = 1)
+        assertEquals(0, page.total)
+        assertTrue(page.items.isEmpty())
     }
 
     @Test

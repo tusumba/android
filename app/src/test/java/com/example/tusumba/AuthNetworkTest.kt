@@ -160,11 +160,28 @@ class AuthNetworkTest {
 
         val request2 = mockWebServer.takeRequest()
         assertEquals("/v1/auth/refresh", request2.path)
+        assertEquals(null, request2.getHeader("Authorization"))
 
         val request3 = mockWebServer.takeRequest()
         assertEquals("/v1/auth/login", request3.path)
         assertEquals("Bearer new_access", request3.getHeader("Authorization"))
 
         verify { tokenManager.saveTokens("new_access", "new_refresh") }
+    }
+
+    @Test
+    fun rejectedRefreshDoesNotStartAnotherRefreshRequest() = runTest {
+        every { tokenManager.getAccessToken() } returns "expired_access"
+        every { tokenManager.getRefreshToken() } returns "invalid_refresh"
+        mockWebServer.enqueue(MockResponse().setResponseCode(401))
+        mockWebServer.enqueue(MockResponse().setResponseCode(401))
+        val result = repository.signIn("test@mail.ru", "password")
+        assertTrue(result !is AuthResult.Success)
+        assertEquals(2, mockWebServer.requestCount)
+        mockWebServer.takeRequest()
+        val refresh = mockWebServer.takeRequest()
+        assertEquals("/v1/auth/refresh", refresh.path)
+        assertEquals(null, refresh.getHeader("Authorization"))
+        verify(atLeast = 1) { tokenManager.clearTokens() }
     }
 }
