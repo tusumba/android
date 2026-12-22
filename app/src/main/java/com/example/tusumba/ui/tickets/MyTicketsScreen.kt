@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import com.example.tusumba.ui.registrations.MyRegistrationsViewModel
+import com.example.tusumba.ui.registrations.MyRegistrationsState
+import com.example.tusumba.data.ticketing.model.RegistrationSource
+import com.example.tusumba.data.ticketing.model.RegistrationStatus
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -50,10 +54,17 @@ internal fun MyTicketsScreen(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onTicket: (String) -> Unit,
+    onEvent: (String) -> Unit,
     viewModel: MyTicketsViewModel = hiltViewModel(),
+    registrations: MyRegistrationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel, userId) {
+    val registrationsSession by registrations.state.collectAsStateWithLifecycle()
+    val registrationState = if (registrationsSession.userId == userId) registrationsSession.content
+        else MyRegistrationsState.Loading
+    LifecycleResumeEffect(viewModel, registrations, userId) {
+        registrations.setAccount(userId)
+        if (userId != null) registrations.refresh()
         viewModel.refresh(userId)
         onPauseOrDispose {}
     }
@@ -126,7 +137,7 @@ internal fun MyTicketsScreen(
                                         onRetry = viewModel::loadMore,
                                     )
                                 }
-                            state.tickets.isEmpty() ->
+                            state.tickets.isEmpty() && registrationState is MyRegistrationsState.Empty ->
                                 item { ContentEmpty(R.string.my_tickets_empty) }
                             state.nextPage != null ->
                                 item {
@@ -135,6 +146,49 @@ internal fun MyTicketsScreen(
                                     }
                                 }
                         }
+                    }
+                }
+                if (userId != null && state.userId == userId && !state.signInRequired) {
+                    when (val records = registrationState) {
+                        MyRegistrationsState.Loading -> item { ContentLoading() }
+                        MyRegistrationsState.Error -> item {
+                            ContentError(R.string.my_registrations_error, registrations::refresh)
+                        }
+                        MyRegistrationsState.SignInRequired -> item {
+                            ContentEmpty(R.string.my_registrations_sign_in,
+                                action = ContentStateAction(R.string.auth_sign_in, onSignIn))
+                        }
+                        is MyRegistrationsState.Data -> {
+                            items(records.rows.filter { it.registration.source != RegistrationSource.ticket },
+                                key = { "registration-" + it.registration.id }) { row ->
+                                OutlinedCard(
+                                    onClick = { onEvent(row.registration.eventId.toString()) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(row.event?.title ?: stringResource(R.string.my_registrations_event_fallback),
+                                            style = MaterialTheme.typography.titleLarge)
+                                        Text(stringResource(if (row.registration.status == RegistrationStatus.going)
+                                            R.string.event_registration_going else R.string.event_registration_interested))
+                                        row.event?.let { event ->
+                                            Text(event.date.toString())
+                                            Text(event.placeAddress)
+                                        }
+                                        Text(stringResource(R.string.my_registrations_details))
+                                    }
+                                }
+                            }
+                            item {
+                                when {
+                                    records.loadingMore -> ContentLoading()
+                                    records.loadMoreFailed -> ContentError(R.string.my_registrations_error, registrations::loadMore)
+                                    records.nextPage != null -> OutlinedButton(onClick = registrations::loadMore) {
+                                        Text(stringResource(R.string.my_registrations_load_more))
+                                    }
+                                }
+                            }
+                        }
+                        MyRegistrationsState.Empty -> Unit
                     }
                 }
             }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="my_tickets_title">Мои билеты</string>
+    <string name="my_tickets_title">Билеты и записи</string>
     <string name="my_tickets_sign_in">Войдите, чтобы посмотреть свои билеты.</string>
-    <string name="my_tickets_empty">У вас пока нет купленных билетов.</string>
+    <string name="my_tickets_empty">У вас пока нет билетов и записей.</string>
     <string name="my_tickets_error">Не удалось загрузить билеты. Попробуйте ещё раз.</string>
     <string name="my_tickets_more">Показать ещё</string>
     <string name="my_ticket_number">Билет %1$s</string>

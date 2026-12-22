@@ -349,6 +349,7 @@ fun AppNavigation(
         }
         composable(Screen.MyTickets.route) {
             MyTicketsScreen(
+                onEvent = { id -> navController.navigate(Screen.EventDetail.createRoute(id)) },
                 userId = authViewModel.user?.id,
                 onBack = { navController.popBackStack() },
                 onSignIn = { navController.navigate(Screen.SignIn.route) { launchSingleTop = true } },

@@ -5,6 +5,7 @@ import com.example.tusumba.data.events.api.EventsApi
 import com.example.tusumba.data.events.model.ClubCardPage
 import com.example.tusumba.data.events.model.ClubDetail
 import com.example.tusumba.data.events.model.EventCardPage
+import com.example.tusumba.data.events.model.EventCard
 import java.io.IOException
 import java.time.DateTimeException
 import java.util.UUID
@@ -27,10 +28,26 @@ class ApiClubsRepository(
         return if (response.code() == 404) null else response.requireBody()
     }
 
-    override suspend fun getEvents(clubId: UUID, page: Int): EventCardPage =
-        request {
-            eventsApi.listEvents(clubId = clubId, page = page, size = PageSize)
-        }.requireBody()
+    override suspend fun getEvents(clubId: UUID, page: Int): EventCardPage {
+        require(page > 0)
+        val matching = linkedMapOf<UUID, EventCard>()
+        var sourcePage = 1
+        do {
+            val result = request {
+                eventsApi.listEvents(clubId = clubId, page = sourcePage, size = 100)
+            }.requireBody()
+            if (result.page != sourcePage || result.propertySize <= 0 || result.total < 0) {
+                throw IOException("Invalid Events page")
+            }
+            result.items.filter { it.clubId == clubId }.forEach { matching[it.id] = it }
+            val hasMore = result.items.isNotEmpty() &&
+                result.page.toLong() * result.propertySize < result.total
+            sourcePage++
+        } while (hasMore)
+        val offset = (page.toLong() - 1) * PageSize
+        val items = if (offset >= matching.size) emptyList() else matching.values.drop(offset.toInt()).take(PageSize)
+        return EventCardPage(items = items, total = matching.size, page = page, propertySize = PageSize)
+    }
 
     private suspend fun <T> request(call: suspend () -> Response<T>): Response<T> =
         try {

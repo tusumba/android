@@ -27,4 +27,5 @@
     <string name="ticket_purchase_new">Начать новую покупку</string>
     <string name="ticket_purchase_expires">Резерв до %1$s</string>
     <string name="ticket_purchase_browser_error">Не удалось открыть страницу оплаты.</string>
+    <string name="ticket_purchase_issue_error">Не удалось создать билет. Обратитесь в поддержку.</string>
 </resources>

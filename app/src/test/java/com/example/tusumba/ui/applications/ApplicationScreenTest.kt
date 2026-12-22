@@ -40,6 +40,7 @@ class ApplicationScreenTest {
         compose.onNodeWithText("Выбрать дату *").assertDoesNotExist()
     }
 
+    @Config(qualifiers = "en-rUS-w411dp-h891dp")
     @Test fun calendarUpdatesApplicationDate() {
         compose.setContent {
             var form by remember { mutableStateOf(ApplicationForm(date = "2027-01-10")) }
@@ -50,7 +51,7 @@ class ApplicationScreenTest {
             }
         }
         compose.onNodeWithText("Дата: 2027-01-10").performScrollTo().performClick()
-        compose.onNodeWithText("15", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Friday, January 15, 2027").performClick()
         compose.onNodeWithText("Выбрать").performClick()
         compose.onNodeWithText("Дата: 2027-01-15").assertExists()
     }
